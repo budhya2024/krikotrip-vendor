@@ -3,6 +3,7 @@ import type {
   AppNotification,
   Lead,
   PaymentRecord,
+  PaymentStatus,
   ThemeMode,
   TourBooking,
   TourStatus,
@@ -32,6 +33,7 @@ export interface AppContextValue {
   leads: Lead[]
   acceptLead: (leadId: string, actorName?: string) => void
   rejectLead: (leadId: string, reason: string, actorName?: string) => void
+  convertLeadToBooking: (leadId: string) => void
   addLeadNote: (
     leadId: string,
     content: string,
@@ -41,6 +43,7 @@ export interface AppContextValue {
 
   bookings: TourBooking[]
   updateTourStatus: (bookingId: string, status: TourStatus) => void
+  updatePaymentStatus: (bookingId: string, status: PaymentStatus) => void
   payments: PaymentRecord[]
 
   notifications: AppNotification[]

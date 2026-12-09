@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import {
   ArrowLeft,
+  Briefcase,
   Calendar,
   CheckCircle2,
   Clock,
@@ -37,6 +38,7 @@ export function LeadDetailsPage() {
     setVendorNav,
     acceptLead,
     rejectLead,
+    convertLeadToBooking,
     addLeadNote,
   } = useApp()
 
@@ -115,6 +117,17 @@ export function LeadDetailsPage() {
             <CheckCircle2 className="h-3.5 w-3.5" />
             Accept Lead
           </Button>
+          {lead.status === 'Accepted' && (
+            <Button
+              onClick={() => {
+                convertLeadToBooking(lead.id)
+                setVendorNav('my-bookings')
+              }}
+            >
+              <Briefcase className="h-3.5 w-3.5" />
+              Convert to Booking
+            </Button>
+          )}
         </div>
       </div>
 

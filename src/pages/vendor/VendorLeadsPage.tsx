@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { CheckCircle2, Eye, XCircle } from 'lucide-react'
+import { Briefcase, CheckCircle2, Eye, XCircle } from 'lucide-react'
 import { useApp } from '@/context/useApp'
 import { formatCurrency, formatDate } from '@/lib/utils'
 import { DataTable, type ColumnDef } from '@/components/shared/DataTable'
@@ -34,8 +34,16 @@ const MODE_META: Record<
 }
 
 export function VendorLeadsPage({ mode }: VendorLeadsPageProps) {
-  const { leads, vendors, activeVendorId, openLeadDetails, acceptLead, rejectLead } =
-    useApp()
+  const {
+    leads,
+    vendors,
+    activeVendorId,
+    openLeadDetails,
+    acceptLead,
+    rejectLead,
+    convertLeadToBooking,
+    setVendorNav,
+  } = useApp()
   const activeVendor = vendors.find((v) => v.id === activeVendorId) ?? vendors[0]
   const [search, setSearch] = useState('')
 
@@ -154,6 +162,18 @@ export function VendorLeadsPage({ mode }: VendorLeadsPageProps) {
                 Reject
               </Button>
             </>
+          )}
+          {row.status === 'Accepted' && (
+            <Button
+              size="sm"
+              onClick={() => {
+                convertLeadToBooking(row.id)
+                setVendorNav('my-bookings')
+              }}
+            >
+              <Briefcase className="h-3 w-3" />
+              Book
+            </Button>
           )}
           <Button
             size="sm"

@@ -13,6 +13,7 @@ import type {
   Lead,
   LeadNote,
   PaymentRecord,
+  PaymentStatus,
   ThemeMode,
   TourBooking,
   TourStatus,
@@ -143,9 +144,82 @@ export function AppProvider({ children }: { children: ReactNode }) {
           ? {
               ...b,
               tourStatus: status,
-              completionDate: status === 'Completed' ? '2026-12-01' : b.completionDate,
+              completionDate: status === 'Completed' ? '2026-12-09' : b.completionDate,
             }
           : b,
+      ),
+    )
+  }
+
+  const updatePaymentStatus = (bookingId: string, status: PaymentStatus) => {
+    setBookings((prev) =>
+      prev.map((b) =>
+        b.id === bookingId
+          ? {
+              ...b,
+              paymentStatus: status,
+              paidAmount:
+                status === 'Paid'
+                  ? b.bookingAmount
+                  : status === 'Pending'
+                    ? 0
+                    : Math.round(b.bookingAmount * 0.5),
+            }
+          : b,
+      ),
+    )
+  }
+
+  const convertLeadToBooking = (leadId: string) => {
+    const lead = leads.find((l) => l.id === leadId)
+    if (!lead || lead.status === 'Converted') return
+
+    const activeVendor = vendors.find((v) => v.id === activeVendorId) ?? vendors[0]
+    const bookingId = `BK-${8827 + bookings.length}`
+
+    const newBooking: TourBooking = {
+      id: bookingId,
+      leadId: lead.id,
+      customerName: lead.customerName,
+      customerEmail: lead.customerEmail,
+      customerPhone: lead.phone,
+      vendorId: activeVendor.id,
+      vendorName: activeVendor.businessName,
+      destination: lead.destination,
+      packageName: `${lead.packageType} ${lead.destination} Tour`,
+      tourStartDate: lead.travelDate,
+      tourEndDate: lead.returnDate,
+      totalTravellers: lead.travellers,
+      bookingAmount: lead.budget,
+      paidAmount: 0,
+      paymentStatus: 'Pending',
+      tourStatus: 'Confirmed',
+      hotelCategory: `${lead.packageType} Partner Stays`,
+      transportMode: 'Private Transfers',
+      coordinatorName: activeVendor.name,
+      coordinatorPhone: activeVendor.phone,
+      itinerarySummary: [lead.requirements],
+    }
+
+    setBookings((prev) => [newBooking, ...prev])
+    setLeads((prev) =>
+      prev.map((l) =>
+        l.id === leadId
+          ? {
+              ...l,
+              status: 'Converted',
+              notes: [
+                {
+                  id: `N-${Date.now()}`,
+                  author: activeVendor.name,
+                  role: 'Vendor',
+                  timestamp: 'Just now',
+                  content: `Converted to confirmed booking ${bookingId}.`,
+                },
+                ...l.notes,
+              ],
+            }
+          : l,
       ),
     )
   }
@@ -180,9 +254,11 @@ export function AppProvider({ children }: { children: ReactNode }) {
         leads,
         acceptLead,
         rejectLead,
+        convertLeadToBooking,
         addLeadNote,
         bookings,
         updateTourStatus,
+        updatePaymentStatus,
         payments,
         notifications,
         markNotificationRead,
