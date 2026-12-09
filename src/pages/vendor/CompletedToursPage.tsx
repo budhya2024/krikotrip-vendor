@@ -42,7 +42,6 @@ export function CompletedToursPage({ vendorId }: CompletedToursPageProps) {
           !q ||
           b.id.toLowerCase().includes(q) ||
           b.customerName.toLowerCase().includes(q) ||
-          b.vendorName.toLowerCase().includes(q) ||
           b.destination.toLowerCase().includes(q)
         const matchesDest = destFilter === 'all' || b.destination === destFilter
 
@@ -65,7 +64,6 @@ export function CompletedToursPage({ vendorId }: CompletedToursPageProps) {
       [
         'Booking ID',
         'Customer Name',
-        'Vendor Name',
         'Destination',
         'Tour Start Date',
         'Tour End Date',
@@ -77,7 +75,6 @@ export function CompletedToursPage({ vendorId }: CompletedToursPageProps) {
       completedTours.map((b) => [
         b.id,
         b.customerName,
-        b.vendorName,
         b.destination,
         b.tourStartDate,
         b.tourEndDate,
@@ -105,11 +102,6 @@ export function CompletedToursPage({ vendorId }: CompletedToursPageProps) {
       render: (row) => (
         <span className="font-medium text-[#0F172A]">{row.customerName}</span>
       ),
-    },
-    {
-      key: 'vendor',
-      header: 'Vendor Name',
-      render: (row) => <span className="text-xs text-[#334155]">{row.vendorName}</span>,
     },
     {
       key: 'destination',
@@ -213,7 +205,7 @@ export function CompletedToursPage({ vendorId }: CompletedToursPageProps) {
             setSearch(v)
             setPage(1)
           }}
-          placeholder="Search booking ID, customer, vendor..."
+          placeholder="Search booking ID, customer, destination..."
           className="w-full sm:max-w-xs"
         />
 
@@ -236,6 +228,7 @@ export function CompletedToursPage({ vendorId }: CompletedToursPageProps) {
               { label: 'All Destinations', value: 'all' },
               ...DESTINATIONS.map((d) => ({ label: d, value: d })),
             ]}
+            className="sm:w-[210px]"
           />
         </div>
       </div>
@@ -282,9 +275,9 @@ export function CompletedToursPage({ vendorId }: CompletedToursPageProps) {
                 </span>
               </div>
               <div>
-                <span className="text-[#64748B] block">Vendor Partner</span>
+                <span className="text-[#64748B] block">Destination</span>
                 <span className="font-semibold text-[#0F172A]">
-                  {viewingTour.vendorName}
+                  {viewingTour.destination}
                 </span>
               </div>
               <div>
