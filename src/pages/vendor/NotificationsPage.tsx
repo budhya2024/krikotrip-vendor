@@ -37,8 +37,7 @@ export function NotificationsPage() {
             <div
               key={n.id}
               className={cn(
-                'flex flex-col gap-2 px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between',
-                !n.read ? 'bg-[#EEF2FF]/35' : 'bg-white',
+                'flex flex-col gap-2 px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between bg-white',
               )}
             >
               <div className="flex items-start gap-3">

@@ -43,6 +43,7 @@ export function Sidebar({
     setVendorNav,
     leads,
     notifications,
+    markNotificationRead,
     activeVendorId,
     requestLogout,
   } = useApp()
@@ -168,6 +169,55 @@ export function Sidebar({
             )
           })}
         </nav>
+
+        {/* Left-Side Live Notifications Feed */}
+        {!isCompact && (
+          <div className="border-t border-[#1F2937] px-2.5 py-2.5">
+            <div className="mb-2 flex items-center justify-between px-1">
+              <span className="text-[11px] font-semibold uppercase tracking-wider text-[#94A3B8]">
+                Notifications
+              </span>
+              <button
+                type="button"
+                onClick={() => handleSelectVendor('notifications')}
+                className="text-[11px] font-medium text-[#818CF8] hover:underline cursor-pointer"
+              >
+                View all
+              </button>
+            </div>
+            <div className="space-y-1.5 max-h-40 overflow-y-auto dark-scroll">
+              {notifications.slice(0, 3).map((n) => (
+                <button
+                  key={n.id}
+                  type="button"
+                  onClick={() => {
+                    markNotificationRead(n.id)
+                    handleSelectVendor('notifications')
+                  }}
+                  className="flex w-full items-start gap-2 rounded-[4px] border border-[#1F2937] bg-[#0B1120] px-2.5 py-2 text-left transition-colors hover:border-[#334155] cursor-pointer"
+                >
+                  <span
+                    className={cn(
+                      'mt-1.5 h-1.5 w-1.5 shrink-0 rounded-[1px]',
+                      !n.read ? 'bg-[#818CF8]' : 'bg-[#475569]',
+                    )}
+                  />
+                  <div className="min-w-0 flex-1">
+                    <p
+                      className={cn(
+                        'truncate text-[11.5px] font-medium',
+                        !n.read ? 'text-white' : 'text-[#94A3B8]',
+                      )}
+                    >
+                      {n.title}
+                    </p>
+                    <p className="mt-0.5 text-[10px] text-[#64748B]">{n.timestamp}</p>
+                  </div>
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
 
         {/* Bottom Settings & Logout Section */}
         <div className="border-t border-[#1F2937] p-2.5 space-y-0.5">
