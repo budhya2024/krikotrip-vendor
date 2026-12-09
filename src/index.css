@@ -1,0 +1,223 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --radius-sm: 4px;
+  --radius-md: 4px;
+  --radius-lg: 4px;
+  --radius-xl: 4px;
+}
+
+@layer base {
+  :root {
+    --background: #F8FAFC;
+    --foreground: #0F172A;
+    --surface: #FFFFFF;
+    --border-color: #E2E8F0;
+    --sidebar-bg: #111827;
+    --sidebar-border: #1F2937;
+    --primary: #4338CA;
+    --primary-hover: #3730A3;
+  }
+
+  html.dark {
+    --background: #0B1120;
+    --foreground: #F1F5F9;
+    --surface: #111827;
+    --border-color: #1E293B;
+    --sidebar-bg: #090D16;
+    --sidebar-border: #1E293B;
+    --primary: #4F46E5;
+    --primary-hover: #4338CA;
+  }
+
+  * {
+    border-color: var(--border-color);
+  }
+
+  html,
+  body {
+    font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background-color: var(--background);
+    color: var(--foreground);
+    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    transition: background-color 150ms ease, color 150ms ease;
+  }
+
+  /* Enforce crisp 4px radius discipline across enterprise controls */
+  input,
+  select,
+  textarea,
+  button {
+    border-radius: 4px;
+  }
+}
+
+/* Tabular numbers for financial amounts, IDs, counts */
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Dark mode enterprise surface & typography harmonization */
+html.dark .bg-white {
+  background-color: #111827;
+}
+
+html.dark .bg-\[\#F8FAFC\] {
+  background-color: #0B1120;
+}
+
+html.dark .bg-\[\#F1F5F9\] {
+  background-color: #1E293B;
+}
+
+html.dark .hover\:bg-\[\#F8FAFC\]:hover {
+  background-color: #172033;
+}
+
+html.dark .hover\:bg-\[\#F1F5F9\]:hover {
+  background-color: #1E293B;
+}
+
+html.dark .text-\[\#0F172A\],
+html.dark .text-\[\#1E293B\],
+html.dark .hover\:text-\[\#0F172A\]:hover {
+  color: #F1F5F9;
+}
+
+html.dark .text-\[\#334155\] {
+  color: #CBD5E1;
+}
+
+html.dark .text-\[\#475569\],
+html.dark .text-\[\#64748B\] {
+  color: #94A3B8;
+}
+
+html.dark .text-\[\#94A3B8\] {
+  color: #64748B;
+}
+
+html.dark .text-\[\#4338CA\] {
+  color: #818CF8;
+}
+
+html.dark .border-\[\#E2E8F0\] {
+  border-color: #1E293B;
+}
+
+html.dark .border-\[\#CBD5E1\] {
+  border-color: #334155;
+}
+
+html.dark .divide-\[\#E2E8F0\] > :not(:last-child),
+html.dark .divide-\[\#F1F5F9\] > :not(:last-child) {
+  border-color: #1E293B;
+}
+
+html.dark .bg-\[\#EEF2FF\] {
+  background-color: rgba(67, 56, 202, 0.2);
+}
+
+html.dark .bg-\[\#EEF2FF\]\/35 {
+  background-color: rgba(67, 56, 202, 0.14);
+}
+
+html.dark .bg-\[\#EEF2FF\]\/70 {
+  background-color: rgba(67, 56, 202, 0.22);
+}
+
+html.dark .border-\[\#C7D2FE\] {
+  border-color: rgba(99, 102, 241, 0.4);
+}
+
+html.dark .text-\[\#3730A3\] {
+  color: #C7D2FE;
+}
+
+html.dark .bg-\[\#ECFDF5\] {
+  background-color: rgba(5, 150, 105, 0.16);
+}
+
+html.dark .border-\[\#A7F3D0\] {
+  border-color: rgba(16, 185, 129, 0.35);
+}
+
+html.dark .text-\[\#047857\] {
+  color: #6EE7B7;
+}
+
+html.dark .bg-\[\#FFFBEB\] {
+  background-color: rgba(217, 119, 6, 0.16);
+}
+
+html.dark .border-\[\#FDE68A\] {
+  border-color: rgba(245, 158, 11, 0.35);
+}
+
+html.dark .text-\[\#B45309\] {
+  color: #FCD34D;
+}
+
+html.dark .bg-\[\#F0F9FF\] {
+  background-color: rgba(2, 132, 199, 0.16);
+}
+
+html.dark .border-\[\#BAE6FD\] {
+  border-color: rgba(56, 189, 248, 0.35);
+}
+
+html.dark .text-\[\#0369A1\] {
+  color: #7DD3FC;
+}
+
+html.dark .bg-\[\#FEF2F2\] {
+  background-color: rgba(220, 38, 38, 0.16);
+}
+
+html.dark .border-\[\#FECACA\] {
+  border-color: rgba(248, 113, 113, 0.35);
+}
+
+html.dark .text-\[\#B91C1C\] {
+  color: #FCA5A5;
+}
+
+html.dark input,
+html.dark select,
+html.dark textarea {
+  background-color: #0F172A;
+  color: #F1F5F9;
+}
+
+/* Subtle custom scrollbars for dark sidebar and data tables */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #CBD5E1;
+  border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #94A3B8;
+}
+
+html.dark ::-webkit-scrollbar-thumb,
+.dark-scroll::-webkit-scrollbar-thumb {
+  background: #334155;
+}
+
+html.dark ::-webkit-scrollbar-thumb:hover,
+.dark-scroll::-webkit-scrollbar-thumb:hover {
+  background: #475569;
+}
