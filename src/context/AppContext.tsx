@@ -29,6 +29,8 @@ function getInitialTheme(): ThemeMode {
 
 export function AppProvider({ children }: { children: ReactNode }) {
   const [theme, setTheme] = useState<ThemeMode>(getInitialTheme)
+  const [isSignedOut, setIsSignedOut] = useState(false)
+  const [logoutDialogOpen, setLogoutDialogOpen] = useState(false)
   const [vendorNav, setVendorNav] = useState<VendorNavKey>('dashboard')
 
   useEffect(() => {
@@ -40,6 +42,20 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   const toggleTheme = () => {
     setTheme((prev) => (prev === 'light' ? 'dark' : 'light'))
+  }
+
+  const requestLogout = () => {
+    setLogoutDialogOpen(true)
+  }
+
+  const confirmLogout = () => {
+    setLogoutDialogOpen(false)
+    setIsSignedOut(true)
+  }
+
+  const signInDemo = () => {
+    setIsSignedOut(false)
+    setVendorNav('dashboard')
   }
   const [activeVendorId, setActiveVendorId] = useState<string>(ACTIVE_VENDOR_ID)
   const [selectedLeadId, setSelectedLeadId] = useState<string>(INITIAL_LEADS[0].id)
@@ -147,6 +163,12 @@ export function AppProvider({ children }: { children: ReactNode }) {
       value={{
         theme,
         toggleTheme,
+        isSignedOut,
+        logoutDialogOpen,
+        setLogoutDialogOpen,
+        requestLogout,
+        confirmLogout,
+        signInDemo,
         vendorNav,
         setVendorNav,
         activeVendorId,

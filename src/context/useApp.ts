@@ -13,6 +13,12 @@ import type {
 export interface AppContextValue {
   theme: ThemeMode
   toggleTheme: () => void
+  isSignedOut: boolean
+  logoutDialogOpen: boolean
+  setLogoutDialogOpen: (open: boolean) => void
+  requestLogout: () => void
+  confirmLogout: () => void
+  signInDemo: () => void
   vendorNav: VendorNavKey
   setVendorNav: (nav: VendorNavKey) => void
   activeVendorId: string

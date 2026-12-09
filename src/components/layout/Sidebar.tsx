@@ -5,11 +5,12 @@ import {
   CreditCard,
   Inbox,
   LayoutDashboard,
+  LogOut,
   MapPin,
   PanelLeftClose,
   PanelLeftOpen,
+  Settings,
   UserCheck,
-  UserCog,
   X,
   XCircle,
 } from 'lucide-react'
@@ -37,7 +38,14 @@ export function Sidebar({
   mobileOpen,
   onCloseMobile,
 }: SidebarProps) {
-  const { vendorNav, setVendorNav, leads, notifications, activeVendorId } = useApp()
+  const {
+    vendorNav,
+    setVendorNav,
+    leads,
+    notifications,
+    activeVendorId,
+    requestLogout,
+  } = useApp()
 
   const vendorNewLeadsCount = leads.filter(
     (l) => l.assignedVendorId === activeVendorId && l.status === 'Assigned',
@@ -54,12 +62,16 @@ export function Sidebar({
     { key: 'completed-tours', label: 'Completed Tours', icon: CheckCircle2 },
     { key: 'payment-history', label: 'Payment History', icon: CreditCard },
     { key: 'notifications', label: 'Notifications', icon: Bell, badge: unreadVendorCount || undefined },
-    { key: 'profile-settings', label: 'Profile Settings', icon: UserCog },
   ]
 
   const handleSelectVendor = (key: VendorNavKey) => {
     setVendorNav(key)
     onCloseMobile()
+  }
+
+  const handleLogoutClick = () => {
+    onCloseMobile()
+    requestLogout()
   }
 
   const renderSidebarBody = (isMobileDrawer: boolean) => {
@@ -157,8 +169,45 @@ export function Sidebar({
           })}
         </nav>
 
-        {isCompact && (
-          <div className="border-t border-[#1F2937] p-2.5">
+        {/* Bottom Settings & Logout Section */}
+        <div className="border-t border-[#1F2937] p-2.5 space-y-0.5">
+          <button
+            type="button"
+            onClick={() => handleSelectVendor('profile-settings')}
+            title={isCompact ? 'Settings' : undefined}
+            className={cn(
+              'group flex w-full items-center gap-2.5 rounded-[4px] px-2.5 py-2 text-[13px] font-medium transition-colors cursor-pointer',
+              vendorNav === 'profile-settings'
+                ? 'bg-[#4338CA] text-white'
+                : 'text-[#CBD5E1] hover:bg-[#1F2937] hover:text-white',
+              isCompact && 'justify-center px-2',
+            )}
+          >
+            <Settings
+              className={cn(
+                'h-4 w-4 shrink-0',
+                vendorNav === 'profile-settings'
+                  ? 'text-white'
+                  : 'text-[#94A3B8] group-hover:text-white',
+              )}
+            />
+            {!isCompact && <span className="flex-1 text-left truncate">Settings</span>}
+          </button>
+
+          <button
+            type="button"
+            onClick={handleLogoutClick}
+            title={isCompact ? 'Logout' : undefined}
+            className={cn(
+              'group flex w-full items-center gap-2.5 rounded-[4px] px-2.5 py-2 text-[13px] font-medium text-[#FCA5A5] transition-colors hover:bg-[#1F2937] hover:text-[#FECACA] cursor-pointer',
+              isCompact && 'justify-center px-2',
+            )}
+          >
+            <LogOut className="h-4 w-4 shrink-0" />
+            {!isCompact && <span className="flex-1 text-left truncate">Logout</span>}
+          </button>
+
+          {isCompact && (
             <button
               type="button"
               onClick={onToggleCollapse}
@@ -167,8 +216,8 @@ export function Sidebar({
             >
               <PanelLeftOpen className="h-4 w-4" />
             </button>
-          </div>
-        )}
+          )}
+        </div>
       </div>
     )
   }

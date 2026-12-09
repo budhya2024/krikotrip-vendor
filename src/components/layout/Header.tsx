@@ -40,6 +40,7 @@ export function Header({ onOpenMobileMenu }: HeaderProps) {
     selectedLeadId,
     notifications,
     markNotificationRead,
+    requestLogout,
   } = useApp()
 
   const activeVendor = vendors.find((v) => v.id === activeVendorId) ?? vendors[0]
@@ -168,10 +169,17 @@ export function Header({ onOpenMobileMenu }: HeaderProps) {
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" className="w-44">
             <DropdownMenuItem onClick={() => setVendorNav('profile-settings')}>
-              Profile Settings
+              Settings
             </DropdownMenuItem>
             <DropdownMenuItem onClick={() => setVendorNav('payment-history')}>
               Payment History
+            </DropdownMenuItem>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem
+              onClick={requestLogout}
+              className="text-[#B91C1C] focus:text-[#B91C1C]"
+            >
+              Logout
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
