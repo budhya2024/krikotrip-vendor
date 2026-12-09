@@ -77,24 +77,18 @@ export function Header({ onOpenMobileMenu }: HeaderProps) {
         </span>
       </div>
 
-      <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+      <div className="flex items-center gap-2 shrink-0">
         <button
           type="button"
           onClick={toggleTheme}
           aria-label={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
           title={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
-          className="inline-flex h-8 items-center gap-1.5 rounded-[4px] border border-[#E2E8F0] bg-white px-2 sm:px-2.5 text-xs font-medium text-[#475569] hover:bg-[#F8FAFC] hover:text-[#0F172A] cursor-pointer"
+          className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-[#E2E8F0] bg-white text-[#475569] hover:bg-[#F8FAFC] hover:text-[#0F172A] cursor-pointer"
         >
           {theme === 'dark' ? (
-            <>
-              <Sun className="h-3.5 w-3.5 text-amber-400" />
-              <span className="hidden md:inline">Light</span>
-            </>
+            <Sun className="h-4 w-4 text-amber-400" />
           ) : (
-            <>
-              <Moon className="h-3.5 w-3.5 text-[#475569]" />
-              <span className="hidden md:inline">Dark</span>
-            </>
+            <Moon className="h-4 w-4" />
           )}
         </button>
 
@@ -103,11 +97,11 @@ export function Header({ onOpenMobileMenu }: HeaderProps) {
             <button
               type="button"
               aria-label="Notifications"
-              className="relative inline-flex h-8 w-8 items-center justify-center rounded-[4px] border border-[#E2E8F0] bg-white text-[#475569] hover:bg-[#F8FAFC] hover:text-[#0F172A] cursor-pointer"
+              className="relative inline-flex h-8 w-8 items-center justify-center rounded-full border border-[#E2E8F0] bg-white text-[#475569] hover:bg-[#F8FAFC] hover:text-[#0F172A] cursor-pointer"
             >
               <Bell className="h-4 w-4" />
               {unreadCount > 0 && (
-                <span className="absolute -right-1 -top-1 flex h-4 min-w-[16px] items-center justify-center rounded-[4px] bg-[#DC2626] px-1 text-[10px] font-semibold text-white tabular-nums">
+                <span className="absolute -right-1 -top-1 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-[#DC2626] px-1 text-[10px] font-semibold text-white tabular-nums">
                   {unreadCount}
                 </span>
               )}
