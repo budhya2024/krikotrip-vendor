@@ -65,10 +65,17 @@ function VendorRouter() {
       case 'rejected-leads':
         return <VendorLeadsPage mode="rejected" />
       case 'my-bookings':
-        return <TourManagementPage title="My Bookings" vendorId={activeVendorId} />
+        return (
+          <TourManagementPage
+            key="my-bookings"
+            title="My Bookings"
+            vendorId={activeVendorId}
+          />
+        )
       case 'ongoing-tours':
         return (
           <TourManagementPage
+            key="ongoing-tours"
             title="Ongoing Tours"
             vendorId={activeVendorId}
             initialTourStatus="Ongoing"

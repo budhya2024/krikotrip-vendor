@@ -1,7 +1,6 @@
 import { useMemo, useState } from 'react'
 import { Eye, MapPin, Phone, Users } from 'lucide-react'
 import { useApp } from '@/context/useApp'
-import { DESTINATIONS } from '@/data/mockData'
 import { formatCurrency, formatDate } from '@/lib/utils'
 import { DataTable, type ColumnDef } from '@/components/shared/DataTable'
 import { DetailPanel } from '@/components/shared/DetailPanel'
@@ -34,9 +33,7 @@ export function TourManagementPage({
   const { bookings, updateTourStatus } = useApp()
 
   const [search, setSearch] = useState('')
-  const [destFilter, setDestFilter] = useState('all')
-  const [statusFilter, setStatusFilter] = useState(initialTourStatus)
-  const [paymentFilter, setPaymentFilter] = useState('all')
+  const [statusFilter, setStatusFilter] = useState<'all' | 'Confirmed' | 'Pending'>('all')
   const [page, setPage] = useState(1)
 
   const [selectedBookingId, setSelectedBookingId] = useState<string | null>(null)
@@ -50,6 +47,9 @@ export function TourManagementPage({
     const q = search.trim().toLowerCase()
     return bookings
       .filter((b) => (!vendorId ? true : b.vendorId === vendorId))
+      .filter((b) =>
+        initialTourStatus === 'all' ? true : b.tourStatus === initialTourStatus,
+      )
       .filter((b) => {
         const matchesSearch =
           !q ||
@@ -57,14 +57,17 @@ export function TourManagementPage({
           b.customerName.toLowerCase().includes(q) ||
           b.destination.toLowerCase().includes(q) ||
           b.vendorName.toLowerCase().includes(q)
-        const matchesDest = destFilter === 'all' || b.destination === destFilter
         const matchesStatus =
-          statusFilter === 'all' || b.tourStatus === statusFilter
-        const matchesPay =
-          paymentFilter === 'all' || b.paymentStatus === paymentFilter
-        return matchesSearch && matchesDest && matchesStatus && matchesPay
+          statusFilter === 'all'
+            ? true
+            : statusFilter === 'Confirmed'
+              ? b.tourStatus === 'Confirmed'
+              : b.paymentStatus === 'Pending' ||
+                b.paymentStatus === 'Partial' ||
+                b.tourStatus === 'Upcoming'
+        return matchesSearch && matchesStatus
       })
-  }, [bookings, vendorId, search, destFilter, statusFilter, paymentFilter])
+  }, [bookings, vendorId, initialTourStatus, search, statusFilter])
 
   const paginated = useMemo(() => {
     const start = (page - 1) * PAGE_SIZE
@@ -172,46 +175,18 @@ export function TourManagementPage({
 
         <div className="flex flex-wrap items-center gap-2">
           <FilterDropdown
-            prefixLabel="Destination"
-            value={destFilter}
-            onChange={(v) => {
-              setDestFilter(v)
-              setPage(1)
-            }}
-            options={[
-              { label: 'All Destinations', value: 'all' },
-              ...DESTINATIONS.map((d) => ({ label: d, value: d })),
-            ]}
-          />
-          <FilterDropdown
-            prefixLabel="Tour"
+            prefixLabel="Status"
             value={statusFilter}
             onChange={(v) => {
-              setStatusFilter(v)
+              setStatusFilter(v as 'all' | 'Confirmed' | 'Pending')
               setPage(1)
             }}
             options={[
               { label: 'All Statuses', value: 'all' },
               { label: 'Confirmed', value: 'Confirmed' },
-              { label: 'Upcoming', value: 'Upcoming' },
-              { label: 'Ongoing', value: 'Ongoing' },
-              { label: 'Completed', value: 'Completed' },
-              { label: 'Cancelled', value: 'Cancelled' },
-            ]}
-          />
-          <FilterDropdown
-            prefixLabel="Payment"
-            value={paymentFilter}
-            onChange={(v) => {
-              setPaymentFilter(v)
-              setPage(1)
-            }}
-            options={[
-              { label: 'All Payments', value: 'all' },
-              { label: 'Paid', value: 'Paid' },
-              { label: 'Partial', value: 'Partial' },
               { label: 'Pending', value: 'Pending' },
             ]}
+            className="sm:w-[190px]"
           />
         </div>
       </div>
@@ -223,9 +198,7 @@ export function TourManagementPage({
         selectedRowKey={selectedBookingId}
         onResetFilters={() => {
           setSearch('')
-          setDestFilter('all')
           setStatusFilter('all')
-          setPaymentFilter('all')
           setPage(1)
         }}
         pagination={{
