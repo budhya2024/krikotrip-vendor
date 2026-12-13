@@ -1,10 +1,15 @@
 import { useMemo, useState } from 'react'
 import { Eye, MapPin, Phone, Users } from 'lucide-react'
-import { useApp } from '@/context/useApp'
+import { useUpdateTourStatus, useVendorBookings } from '@/api/bookings'
+import { useSession } from '@/context/useApp'
+import { useTimedNotice } from '@/hooks/useTimedNotice'
+import { isSettableTourStatus, toTourStatusUpdate } from '@/lib/mappers'
 import { formatCurrency, formatDate } from '@/lib/utils'
+import { ActionNotice } from '@/components/shared/ActionNotice'
 import { DataTable, type ColumnDef } from '@/components/shared/DataTable'
 import { DetailPanel } from '@/components/shared/DetailPanel'
 import { FilterDropdown } from '@/components/shared/FilterDropdown'
+import { ErrorState, LoadingState } from '@/components/shared/QueryState'
 import { SearchBar } from '@/components/shared/SearchBar'
 import { StatusBadge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -16,21 +21,33 @@ import {
   SelectValue,
 } from '@/components/ui/select'
 import type { TourBooking, TourStatus } from '@/types'
+import type { VendorTourStatus } from '@/types/api'
 
 interface TourManagementPageProps {
   title?: string
-  vendorId?: string
-  initialTourStatus?: string
+  tourStatus?: VendorTourStatus
 }
 
 const PAGE_SIZE = 7
+const NO_BOOKINGS: TourBooking[] = []
+const TOUR_STATUS_OPTIONS: TourStatus[] = [
+  'Confirmed',
+  'Upcoming',
+  'Ongoing',
+  'Completed',
+  'Cancelled',
+]
+const LOCKED_TOUR_STATUSES: TourStatus[] = ['Completed', 'Cancelled']
 
 export function TourManagementPage({
   title = 'Tour Management',
-  vendorId,
-  initialTourStatus = 'all',
+  tourStatus,
 }: TourManagementPageProps) {
-  const { bookings, updateTourStatus } = useApp()
+  const { vendor: activeVendor, canRespondToLeads } = useSession()
+  const bookingsQuery = useVendorBookings(tourStatus ?? null)
+  const updateTourStatus = useUpdateTourStatus()
+  const { notice, showNotice, showError, clearNotice } = useTimedNotice()
+  const bookings = bookingsQuery.data ?? NO_BOOKINGS
 
   const [search, setSearch] = useState('')
   const [statusFilter, setStatusFilter] = useState<'all' | 'Confirmed' | 'Pending'>('all')
@@ -46,17 +63,12 @@ export function TourManagementPage({
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase()
     return bookings
-      .filter((b) => (!vendorId ? true : b.vendorId === vendorId))
-      .filter((b) =>
-        initialTourStatus === 'all' ? true : b.tourStatus === initialTourStatus,
-      )
       .filter((b) => {
         const matchesSearch =
           !q ||
-          b.id.toLowerCase().includes(q) ||
+          b.reference.toLowerCase().includes(q) ||
           b.customerName.toLowerCase().includes(q) ||
-          b.destination.toLowerCase().includes(q) ||
-          b.vendorName.toLowerCase().includes(q)
+          (b.destination ?? '').toLowerCase().includes(q)
         const matchesStatus =
           statusFilter === 'all'
             ? true
@@ -67,7 +79,30 @@ export function TourManagementPage({
                 b.tourStatus === 'Upcoming'
         return matchesSearch && matchesStatus
       })
-  }, [bookings, vendorId, initialTourStatus, search, statusFilter])
+  }, [bookings, search, statusFilter])
+
+  const openBooking = (bookingId: string | null) => {
+    clearNotice()
+    setSelectedBookingId(bookingId)
+  }
+
+  const canChangeTourStatus = (booking: TourBooking) =>
+    canRespondToLeads &&
+    !LOCKED_TOUR_STATUSES.includes(booking.tourStatus) &&
+    !updateTourStatus.isPending
+
+  const handleTourStatusChange = (booking: TourBooking, value: string) => {
+    const status = toTourStatusUpdate(value)
+    if (!status) return
+    updateTourStatus.mutate(
+      { bookingId: booking.id, status },
+      {
+        onSuccess: () =>
+          showNotice('success', `Booking ${booking.reference} marked as ${value}.`),
+        onError: showError,
+      },
+    )
+  }
 
   const paginated = useMemo(() => {
     const start = (page - 1) * PAGE_SIZE
@@ -81,10 +116,10 @@ export function TourManagementPage({
       render: (row) => (
         <button
           type="button"
-          onClick={() => setSelectedBookingId(row.id)}
+          onClick={() => openBooking(row.id)}
           className="font-mono text-xs font-semibold text-[#4338CA] hover:underline cursor-pointer"
         >
-          {row.id}
+          {row.reference}
         </button>
       ),
     },
@@ -99,7 +134,7 @@ export function TourManagementPage({
       key: 'destination',
       header: 'Destination',
       render: (row) => (
-        <span className="text-xs text-[#475569]">{row.destination}</span>
+        <span className="text-xs text-[#475569]">{row.destination ?? '—'}</span>
       ),
     },
     {
@@ -147,7 +182,7 @@ export function TourManagementPage({
         <Button
           variant="secondary"
           size="sm"
-          onClick={() => setSelectedBookingId(row.id)}
+          onClick={() => openBooking(row.id)}
         >
           <Eye className="h-3.5 w-3.5" />
           Details
@@ -191,42 +226,52 @@ export function TourManagementPage({
         </div>
       </div>
 
-      <DataTable
-        columns={columns}
-        data={paginated}
-        rowKey={(r) => r.id}
-        selectedRowKey={selectedBookingId}
-        onResetFilters={() => {
-          setSearch('')
-          setStatusFilter('all')
-          setPage(1)
-        }}
-        pagination={{
-          currentPage: page,
-          totalItems: filtered.length,
-          pageSize: PAGE_SIZE,
-          onPageChange: setPage,
-        }}
-      />
+      {bookingsQuery.isPending ? (
+        <LoadingState title="Loading bookings" />
+      ) : bookingsQuery.isError ? (
+        <ErrorState error={bookingsQuery.error} onRetry={() => void bookingsQuery.refetch()} />
+      ) : (
+        <DataTable
+          columns={columns}
+          data={paginated}
+          rowKey={(r) => r.id}
+          selectedRowKey={selectedBookingId}
+          onResetFilters={() => {
+            setSearch('')
+            setStatusFilter('all')
+            setPage(1)
+          }}
+          pagination={{
+            currentPage: page,
+            totalItems: filtered.length,
+            pageSize: PAGE_SIZE,
+            onPageChange: setPage,
+          }}
+        />
+      )}
 
       <DetailPanel
         open={Boolean(selectedBooking)}
-        onClose={() => setSelectedBookingId(null)}
-        title={selectedBooking ? `${selectedBooking.id} — ${selectedBooking.customerName}` : ''}
-        subtitle={selectedBooking?.packageName}
+        onClose={() => openBooking(null)}
+        title={
+          selectedBooking ? `${selectedBooking.reference} — ${selectedBooking.customerName}` : ''
+        }
+        subtitle={selectedBooking?.packageName ?? undefined}
         badge={
           selectedBooking ? (
             <StatusBadge status={selectedBooking.tourStatus} showDot />
           ) : undefined
         }
         footer={
-          <Button variant="secondary" onClick={() => setSelectedBookingId(null)}>
+          <Button variant="secondary" onClick={() => openBooking(null)}>
             Close Panel
           </Button>
         }
       >
         {selectedBooking && (
           <div className="space-y-4">
+            {notice && <ActionNotice tone={notice.tone} message={notice.message} />}
+
             <div className="grid grid-cols-2 gap-3 rounded-[4px] border border-[#E2E8F0] bg-[#F8FAFC] p-3">
               <div>
                 <p className="text-[11px] text-[#64748B]">Booking Value</p>
@@ -251,17 +296,22 @@ export function TourManagementPage({
               </p>
               <Select
                 value={selectedBooking.tourStatus}
-                onValueChange={(v) => updateTourStatus(selectedBooking.id, v as TourStatus)}
+                disabled={!canChangeTourStatus(selectedBooking)}
+                onValueChange={(v) => handleTourStatusChange(selectedBooking, v)}
               >
                 <SelectTrigger>
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="Confirmed">Confirmed</SelectItem>
-                  <SelectItem value="Upcoming">Upcoming</SelectItem>
-                  <SelectItem value="Ongoing">Ongoing</SelectItem>
-                  <SelectItem value="Completed">Completed</SelectItem>
-                  <SelectItem value="Cancelled">Cancelled</SelectItem>
+                  {TOUR_STATUS_OPTIONS.map((status) => (
+                    <SelectItem
+                      key={status}
+                      value={status}
+                      disabled={!isSettableTourStatus(status)}
+                    >
+                      {status}
+                    </SelectItem>
+                  ))}
                 </SelectContent>
               </Select>
             </div>
@@ -275,7 +325,7 @@ export function TourManagementPage({
                   <span className="text-[#64748B] block">Destination</span>
                   <span className="inline-flex items-center gap-1 font-medium text-[#0F172A]">
                     <MapPin className="h-3 w-3 text-[#4338CA]" />
-                    {selectedBooking.destination}
+                    {selectedBooking.destination ?? '—'}
                   </span>
                 </div>
                 <div>
@@ -295,19 +345,19 @@ export function TourManagementPage({
                 <div>
                   <span className="text-[#64748B] block">Vendor Partner</span>
                   <span className="font-medium text-[#0F172A]">
-                    {selectedBooking.vendorName}
+                    {activeVendor.businessName}
                   </span>
                 </div>
                 <div>
                   <span className="text-[#64748B] block">Accommodation</span>
                   <span className="font-medium text-[#0F172A]">
-                    {selectedBooking.hotelCategory}
+                    {selectedBooking.hotelCategory ?? '—'}
                   </span>
                 </div>
                 <div>
                   <span className="text-[#64748B] block">Transport</span>
                   <span className="font-medium text-[#0F172A]">
-                    {selectedBooking.transportMode}
+                    {selectedBooking.transportMode ?? '—'}
                   </span>
                 </div>
               </div>

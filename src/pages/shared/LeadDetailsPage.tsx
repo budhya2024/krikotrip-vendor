@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, type FormEvent } from 'react'
 import {
   ArrowLeft,
   Briefcase,
@@ -13,8 +13,18 @@ import {
   Wallet,
   XCircle,
 } from 'lucide-react'
-import { useApp } from '@/context/useApp'
+import {
+  useAddLeadNote,
+  useConvertLead,
+  useRespondToLead,
+  useVendorLead,
+} from '@/api/leads'
+import { useApp, useSession } from '@/context/useApp'
+import { useTimedNotice } from '@/hooks/useTimedNotice'
 import { formatCurrency, formatDate } from '@/lib/utils'
+import { ActionNotice } from '@/components/shared/ActionNotice'
+import { EmptyState } from '@/components/shared/EmptyState'
+import { ErrorState, LoadingState } from '@/components/shared/QueryState'
 import { StatusBadge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
@@ -29,54 +39,99 @@ import {
 } from '@/components/ui/dialog'
 import { Label, Textarea } from '@/components/ui/input'
 
-export function LeadDetailsPage() {
-  const {
-    leads,
-    vendors,
-    activeVendorId,
-    selectedLeadId,
-    setVendorNav,
-    acceptLead,
-    rejectLead,
-    convertLeadToBooking,
-    addLeadNote,
-  } = useApp()
+const MIN_REJECT_REASON_LENGTH = 5
+const MAX_REJECT_REASON_LENGTH = 500
 
-  const activeVendor = vendors.find((v) => v.id === activeVendorId) ?? vendors[0]
-  const lead = leads.find((l) => l.id === selectedLeadId) ?? leads[0]
+export function LeadDetailsPage() {
+  const { selectedLeadId, setVendorNav } = useApp()
+  const { vendor: activeVendor, canRespondToLeads } = useSession()
+  const leadQuery = useVendorLead(selectedLeadId)
+  const respondToLead = useRespondToLead()
+  const convertLead = useConvertLead()
+  const addLeadNote = useAddLeadNote()
 
   const [noteInput, setNoteInput] = useState('')
   const [rejectOpen, setRejectOpen] = useState(false)
   const [rejectReason, setRejectReason] = useState('')
-  const [actionBanner, setActionBanner] = useState<string | null>(null)
-
-  if (!lead) return null
+  const { notice, showNotice, showError } = useTimedNotice()
 
   const handleBack = () => {
     setVendorNav('new-leads')
   }
 
+  if (!selectedLeadId) {
+    return (
+      <EmptyState
+        title="No lead selected"
+        description="Select a lead from your lead lists to view its details."
+        actionLabel="Back to New Leads"
+        onAction={handleBack}
+      />
+    )
+  }
+
+  if (leadQuery.isPending) {
+    return <LoadingState title="Loading lead details" />
+  }
+
+  if (leadQuery.isError) {
+    return <ErrorState error={leadQuery.error} onRetry={() => void leadQuery.refetch()} />
+  }
+
+  const lead = leadQuery.data
+  const canRespond = canRespondToLeads && lead.status === 'Assigned' && !respondToLead.isPending
+
   const handleAccept = () => {
-    acceptLead(lead.id, activeVendor.name)
-    setActionBanner(`Lead ${lead.id} marked as Accepted.`)
-    setTimeout(() => setActionBanner(null), 4000)
+    respondToLead.mutate(
+      { leadId: lead.id, decision: 'accepted' },
+      {
+        onSuccess: () => showNotice('info', `Lead ${lead.reference} marked as Accepted.`),
+        onError: showError,
+      },
+    )
   }
 
-  const handleRejectSubmit = (e: React.FormEvent) => {
+  const handleRejectSubmit = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault()
-    if (!rejectReason.trim()) return
-    rejectLead(lead.id, rejectReason.trim(), activeVendor.name)
-    setRejectOpen(false)
-    setRejectReason('')
-    setActionBanner(`Lead ${lead.id} marked as Rejected.`)
-    setTimeout(() => setActionBanner(null), 4000)
+    const reason = rejectReason.trim()
+    if (reason.length < MIN_REJECT_REASON_LENGTH) return
+    respondToLead.mutate(
+      { leadId: lead.id, decision: 'declined', note: reason },
+      {
+        onSuccess: () => {
+          setRejectOpen(false)
+          setRejectReason('')
+          showNotice('info', `Lead ${lead.reference} marked as Rejected.`)
+        },
+        onError: (error) => {
+          setRejectOpen(false)
+          showError(error)
+        },
+      },
+    )
   }
 
-  const handleAddNote = (e: React.FormEvent) => {
+  const handleConvert = () => {
+    convertLead.mutate(
+      { leadId: lead.id },
+      {
+        onSuccess: () => setVendorNav('my-bookings'),
+        onError: showError,
+      },
+    )
+  }
+
+  const handleAddNote = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault()
-    if (!noteInput.trim()) return
-    addLeadNote(lead.id, noteInput.trim(), activeVendor.name, 'Vendor')
-    setNoteInput('')
+    const body = noteInput.trim()
+    if (!body) return
+    addLeadNote.mutate(
+      { leadId: lead.id, body },
+      {
+        onSuccess: () => setNoteInput(''),
+        onError: showError,
+      },
+    )
   }
 
   return (
@@ -90,7 +145,7 @@ export function LeadDetailsPage() {
           <div>
             <div className="flex flex-wrap items-center gap-2">
               <h1 className="text-lg font-semibold tracking-tight text-[#0F172A]">
-                {lead.id} — {lead.customerName}
+                {lead.reference} — {lead.customerName}
               </h1>
               <StatusBadge status={lead.status} showDot />
             </div>
@@ -103,7 +158,7 @@ export function LeadDetailsPage() {
         <div className="flex flex-wrap items-center gap-2">
           <Button
             variant="destructive-outline"
-            disabled={lead.status === 'Rejected' || lead.status === 'Converted'}
+            disabled={!canRespond}
             onClick={() => setRejectOpen(true)}
           >
             <XCircle className="h-3.5 w-3.5" />
@@ -111,7 +166,7 @@ export function LeadDetailsPage() {
           </Button>
           <Button
             variant="success"
-            disabled={lead.status === 'Accepted' || lead.status === 'Converted'}
+            disabled={!canRespond}
             onClick={handleAccept}
           >
             <CheckCircle2 className="h-3.5 w-3.5" />
@@ -119,10 +174,8 @@ export function LeadDetailsPage() {
           </Button>
           {lead.status === 'Accepted' && (
             <Button
-              onClick={() => {
-                convertLeadToBooking(lead.id)
-                setVendorNav('my-bookings')
-              }}
+              disabled={!canRespondToLeads || convertLead.isPending}
+              onClick={handleConvert}
             >
               <Briefcase className="h-3.5 w-3.5" />
               Convert to Booking
@@ -131,12 +184,7 @@ export function LeadDetailsPage() {
         </div>
       </div>
 
-      {actionBanner && (
-        <div className="flex items-center gap-2 rounded-[4px] border border-[#C7D2FE] bg-[#EEF2FF] px-3.5 py-2.5 text-xs font-medium text-[#3730A3]">
-          <CheckCircle2 className="h-4 w-4 shrink-0" />
-          <span>{actionBanner}</span>
-        </div>
-      )}
+      {notice && <ActionNotice tone={notice.tone} message={notice.message} />}
 
       {lead.status === 'Rejected' && lead.rejectionReason && (
         <div className="rounded-[4px] border border-[#FECACA] bg-[#FEF2F2] px-3.5 py-2.5 text-xs text-[#B91C1C]">
@@ -159,15 +207,15 @@ export function LeadDetailsPage() {
               </div>
               <div>
                 <span className="text-[#64748B] block">Origin City</span>
-                <span className="font-medium text-[#0F172A]">{lead.originCity}</span>
+                <span className="font-medium text-[#0F172A]">{lead.originCity ?? '—'}</span>
               </div>
               <div className="flex items-center gap-2">
                 <Phone className="h-3.5 w-3.5 text-[#64748B]" />
-                <span className="font-medium text-[#0F172A] tabular-nums">{lead.phone}</span>
+                <span className="font-medium text-[#0F172A] tabular-nums">{lead.phone ?? '—'}</span>
               </div>
               <div className="flex items-center gap-2">
                 <Mail className="h-3.5 w-3.5 text-[#64748B]" />
-                <span className="text-[#334155]">{lead.customerEmail}</span>
+                <span className="text-[#334155]">{lead.customerEmail ?? '—'}</span>
               </div>
             </CardContent>
           </Card>
@@ -183,7 +231,7 @@ export function LeadDetailsPage() {
                     <MapPin className="h-3 w-3 text-[#4338CA]" /> Destination
                   </span>
                   <span className="mt-0.5 block text-xs font-semibold text-[#0F172A]">
-                    {lead.destination}
+                    {lead.destination ?? '—'}
                   </span>
                 </div>
                 <div>
@@ -199,7 +247,7 @@ export function LeadDetailsPage() {
                     <Users className="h-3 w-3 text-[#64748B]" /> Travellers
                   </span>
                   <span className="mt-0.5 block text-xs font-medium text-[#0F172A] tabular-nums">
-                    {lead.travellers} ({lead.adults}A, {lead.children}C)
+                    {lead.travellers} ({lead.adults ?? '—'}A, {lead.children ?? '—'}C)
                   </span>
                 </div>
                 <div>
@@ -218,9 +266,9 @@ export function LeadDetailsPage() {
                 </h4>
                 <div className="mt-1.5 rounded-[4px] border border-[#E2E8F0] p-3 text-xs leading-relaxed text-[#334155]">
                   <span className="mb-1 inline-block rounded-[4px] border border-[#C7D2FE] bg-[#EEF2FF] px-2 py-0.5 text-[11px] font-medium text-[#3730A3]">
-                    {lead.packageType} Package
+                    {lead.packageType ? `${lead.packageType} Package` : '—'}
                   </span>
-                  <p className="mt-1.5">{lead.requirements}</p>
+                  <p className="mt-1.5">{lead.requirements ?? '—'}</p>
                 </div>
               </div>
 
@@ -228,7 +276,7 @@ export function LeadDetailsPage() {
                 <div>
                   <span className="text-[#64748B] block">Assigned Agency</span>
                   <span className="font-medium text-[#0F172A]">
-                    {lead.assignedVendorName ?? activeVendor.businessName}
+                    {activeVendor.businessName}
                   </span>
                 </div>
                 <div>
@@ -266,7 +314,11 @@ export function LeadDetailsPage() {
                   className="min-h-[84px]"
                 />
                 <div className="flex justify-end">
-                  <Button type="submit" size="sm" disabled={!noteInput.trim()}>
+                  <Button
+                    type="submit"
+                    size="sm"
+                    disabled={!noteInput.trim() || addLeadNote.isPending}
+                  >
                     <MessageSquarePlus className="h-3.5 w-3.5" />
                     Add Note
                   </Button>
@@ -316,7 +368,7 @@ export function LeadDetailsPage() {
       <Dialog open={rejectOpen} onOpenChange={setRejectOpen}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Reject Lead ({lead.id})</DialogTitle>
+            <DialogTitle>Reject Lead ({lead.reference})</DialogTitle>
             <DialogDescription>
               Provide a brief reason so the enquiry can be reassigned without delay.
             </DialogDescription>
@@ -327,6 +379,8 @@ export function LeadDetailsPage() {
               <Textarea
                 id="reject-reason"
                 required
+                minLength={MIN_REJECT_REASON_LENGTH}
+                maxLength={MAX_REJECT_REASON_LENGTH}
                 value={rejectReason}
                 onChange={(e) => setRejectReason(e.target.value)}
                 placeholder="e.g. Requested boutique hotels sold out for peak holiday dates..."
@@ -340,7 +394,7 @@ export function LeadDetailsPage() {
               >
                 Cancel
               </Button>
-              <Button type="submit" variant="destructive">
+              <Button type="submit" variant="destructive" disabled={respondToLead.isPending}>
                 Confirm Reject
               </Button>
             </DialogFooter>

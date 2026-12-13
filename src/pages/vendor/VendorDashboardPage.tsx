@@ -8,13 +8,17 @@ import {
   XCircle,
 } from 'lucide-react'
 import { Cell, Pie, PieChart, ResponsiveContainer, Tooltip } from 'recharts'
+import { useVendorDashboard } from '@/api/vendor'
 import { useApp } from '@/context/useApp'
-import { VENDOR_MONTHLY_PERFORMANCE } from '@/data/mockData'
+import { toDashboardQuery } from '@/lib/mappers'
 import { type DashboardPeriodValue } from '@/lib/periodFilter'
+import { toUserMessage } from '@/lib/api-error'
 import { cn, formatCurrency, formatDate } from '@/lib/utils'
+import { ActionNotice } from '@/components/shared/ActionNotice'
 import { ChartCard } from '@/components/shared/ChartCard'
 import { DashboardPeriodFilter } from '@/components/shared/DashboardPeriodFilter'
 import { DataTable, type ColumnDef } from '@/components/shared/DataTable'
+import { LoadingState } from '@/components/shared/QueryState'
 import { StatCard } from '@/components/shared/StatCard'
 import { StatusBadge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -31,139 +35,46 @@ const DEFAULT_PERIOD: DashboardPeriodValue = {
 
 type LeadQuickFilter = 'all' | 'accepted' | 'rejected' | 'new'
 
+const NO_LEADS: Lead[] = []
+const NO_BOOKINGS: TourBooking[] = []
+
 export function VendorDashboardPage() {
-  const {
-    theme,
-    vendors,
-    activeVendorId,
-    leads,
-    bookings,
-    setVendorNav,
-    openLeadDetails,
-  } = useApp()
+  const { theme, setVendorNav, openLeadDetails } = useApp()
 
   const isDark = theme === 'dark'
   const [period, setPeriod] = useState<DashboardPeriodValue>(DEFAULT_PERIOD)
   const [leadFilter, setLeadFilter] = useState<LeadQuickFilter>('all')
 
-  const activeVendor = vendors.find((v) => v.id === activeVendorId) ?? vendors[0]
+  const dashboardQuery = useVendorDashboard(toDashboardQuery(period))
+  const dashboard = dashboardQuery.data
 
-  const allVendorLeads = useMemo(
-    () => leads.filter((l) => l.assignedVendorId === activeVendor.id),
-    [leads, activeVendor.id],
-  )
+  const displayedLeads = dashboard?.recentLeads[leadFilter] ?? NO_LEADS
+  const filteredCompletedTours = dashboard?.recentCompletedTours ?? NO_BOOKINGS
 
-  const allVendorBookings = useMemo(
-    () => bookings.filter((b) => b.vendorId === activeVendor.id),
-    [bookings, activeVendor.id],
-  )
+  const leadCounts = dashboard?.leads
+  const tourCounts = dashboard?.tours
 
-  const filteredLeads = useMemo(() => {
-    return allVendorLeads.filter((l) => {
-      const dateVal = l.assignedDate ?? l.createdDate
-      if (period.from && dateVal < period.from) return false
-      if (period.to && dateVal > period.to) return false
-      return true
-    })
-  }, [allVendorLeads, period.from, period.to])
-
-  const displayedLeads = useMemo(() => {
-    if (leadFilter === 'accepted') {
-      return filteredLeads.filter(
-        (l) => l.status === 'Accepted' || l.status === 'Converted',
-      )
-    }
-    if (leadFilter === 'rejected') {
-      return filteredLeads.filter((l) => l.status === 'Rejected')
-    }
-    if (leadFilter === 'new') {
-      return filteredLeads.filter((l) => l.status === 'Assigned')
-    }
-    return filteredLeads
-  }, [filteredLeads, leadFilter])
-
-  const filteredBookings = useMemo(() => {
-    return allVendorBookings.filter((b) => {
-      const dateVal = b.tourStartDate
-      if (period.from && dateVal < period.from) return false
-      if (period.to && dateVal > period.to) return false
-      return true
-    })
-  }, [allVendorBookings, period.from, period.to])
-
-  const filteredCompletedTours = useMemo(() => {
-    return allVendorBookings.filter((b) => {
-      if (b.tourStatus !== 'Completed') return false
-      const compDate = b.completionDate ?? b.tourEndDate
-      if (period.from && compDate < period.from) return false
-      if (period.to && compDate > period.to) return false
-      return true
-    })
-  }, [allVendorBookings, period.from, period.to])
-
-  const perfSlice = useMemo(() => {
-    if (period.mode === 'month') {
-      const yr = period.year === 'all' ? 2026 : period.year
-      return VENDOR_MONTHLY_PERFORMANCE.filter(
-        (p) => p.year === yr && p.monthIndex === period.monthIndex,
-      )
-    }
-    if (period.mode === 'year') {
-      if (period.year === 'all') return VENDOR_MONTHLY_PERFORMANCE
-      return VENDOR_MONTHLY_PERFORMANCE.filter((p) => p.year === period.year)
-    }
-    const fromMonth = period.from ? period.from.slice(0, 7) : ''
-    const toMonth = period.to ? period.to.slice(0, 7) : ''
-    return VENDOR_MONTHLY_PERFORMANCE.filter((p) => {
-      const key = p.dateKey.slice(0, 7)
-      if (fromMonth && key < fromMonth) return false
-      if (toMonth && key > toMonth) return false
-      return true
-    })
-  }, [period])
-
-  const perfTotals = useMemo(() => {
-    return perfSlice.reduce(
-      (acc, item) => ({
-        received: acc.received + item.received,
-        accepted: acc.accepted + item.accepted,
-        rejected: acc.rejected + item.rejected,
-        converted: acc.converted + item.converted,
-        completed: acc.completed + item.completed,
-      }),
-      { received: 0, accepted: 0, rejected: 0, converted: 0, completed: 0 },
-    )
-  }, [perfSlice])
-
-  const newLeadsCount = filteredLeads.filter((l) => l.status === 'Assigned').length
-  const totalReceived = perfTotals.received + filteredLeads.length
-  const acceptedLeadsCount =
-    filteredLeads.filter((l) => l.status === 'Accepted' || l.status === 'Converted')
-      .length + perfTotals.accepted
-  const rejectedLeadsCount =
-    filteredLeads.filter((l) => l.status === 'Rejected').length + perfTotals.rejected
-  const ongoingToursCount = filteredBookings.filter(
-    (b) => b.tourStatus === 'Ongoing',
-  ).length
-  const completedToursCount =
-    filteredCompletedTours.length + perfTotals.completed
-  const confirmedToursCount =
-    filteredBookings.filter(
-      (b) => b.tourStatus === 'Confirmed' || b.tourStatus === 'Upcoming',
-    ).length + Math.max(0, Math.round(perfTotals.converted * 0.35))
+  const newLeadsCount = leadCounts?.new ?? 0
+  const totalReceived = leadCounts?.total ?? 0
+  const acceptedOnlyCount = leadCounts?.accepted ?? 0
+  const convertedLeadsCount = leadCounts?.converted ?? 0
+  const acceptedLeadsCount = acceptedOnlyCount + convertedLeadsCount
+  const rejectedLeadsCount = leadCounts?.rejected ?? 0
+  const ongoingToursCount = tourCounts?.ongoing ?? 0
+  const completedToursCount = tourCounts?.completed ?? 0
+  const confirmedToursCount = tourCounts?.upcoming ?? 0
+  const displayCount = (count: number): number | string => (dashboard ? count : '—')
 
   const leadCircleData = useMemo(() => {
     const items = [
       {
         name: 'Accepted Leads',
-        value: acceptedLeadsCount,
+        value: acceptedOnlyCount,
         color: isDark ? '#6366F1' : '#4338CA',
       },
       {
         name: 'Converted',
-        value:
-          perfTotals.converted +
-          filteredLeads.filter((l) => l.status === 'Converted').length,
+        value: convertedLeadsCount,
         color: isDark ? '#10B981' : '#059669',
       },
       {
@@ -173,24 +84,12 @@ export function VendorDashboardPage() {
       },
       {
         name: 'New Leads',
-        value:
-          newLeadsCount +
-          Math.max(
-            0,
-            perfTotals.received - perfTotals.accepted - perfTotals.rejected,
-          ),
+        value: newLeadsCount,
         color: isDark ? '#F59E0B' : '#D97706',
       },
     ]
     return items.filter((i) => i.value > 0)
-  }, [
-    acceptedLeadsCount,
-    rejectedLeadsCount,
-    newLeadsCount,
-    perfTotals,
-    filteredLeads,
-    isDark,
-  ])
+  }, [acceptedOnlyCount, convertedLeadsCount, rejectedLeadsCount, newLeadsCount, isDark])
 
   const leadCircleTotal = leadCircleData.reduce((sum, i) => sum + i.value, 0)
 
@@ -227,7 +126,7 @@ export function VendorDashboardPage() {
           onClick={() => openLeadDetails(row.id)}
           className="font-mono text-xs font-semibold text-[#4338CA] hover:underline cursor-pointer"
         >
-          {row.id}
+          {row.reference}
         </button>
       ),
     },
@@ -242,7 +141,7 @@ export function VendorDashboardPage() {
       key: 'destination',
       header: 'Destination',
       render: (row) => (
-        <span className="text-xs text-[#475569]">{row.destination}</span>
+        <span className="text-xs text-[#475569]">{row.destination ?? '—'}</span>
       ),
     },
     {
@@ -281,7 +180,7 @@ export function VendorDashboardPage() {
       key: 'id',
       header: 'Booking ID',
       render: (row) => (
-        <span className="font-mono text-xs font-semibold text-[#0F172A]">{row.id}</span>
+        <span className="font-mono text-xs font-semibold text-[#0F172A]">{row.reference}</span>
       ),
     },
     {
@@ -295,7 +194,7 @@ export function VendorDashboardPage() {
       key: 'destination',
       header: 'Destination',
       render: (row) => (
-        <span className="text-xs text-[#475569]">{row.destination}</span>
+        <span className="text-xs text-[#475569]">{row.destination ?? '—'}</span>
       ),
     },
     {
@@ -335,46 +234,50 @@ export function VendorDashboardPage() {
         <DashboardPeriodFilter value={period} onChange={setPeriod} />
       </div>
 
+      {dashboardQuery.isError && (
+        <ActionNotice tone="error" message={toUserMessage(dashboardQuery.error)} />
+      )}
+
       {/* 6 KPI Statistic Cards (Clean, No Extra Subtitles) */}
       <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 sm:gap-3.5 xl:grid-cols-6">
         <StatCard
           label="Total Leads"
-          value={totalReceived}
+          value={displayCount(totalReceived)}
           icon={Users}
           accent="indigo"
           onClick={() => setVendorNav('new-leads')}
         />
         <StatCard
           label="New Leads"
-          value={newLeadsCount}
+          value={displayCount(newLeadsCount)}
           icon={Inbox}
           accent="amber"
           onClick={() => setVendorNav('new-leads')}
         />
         <StatCard
           label="Accepted Leads"
-          value={acceptedLeadsCount}
+          value={displayCount(acceptedLeadsCount)}
           icon={UserCheck}
           accent="emerald"
           onClick={() => setVendorNav('accepted-leads')}
         />
         <StatCard
           label="Rejected Leads"
-          value={rejectedLeadsCount}
+          value={displayCount(rejectedLeadsCount)}
           icon={XCircle}
           accent="rose"
           onClick={() => setVendorNav('rejected-leads')}
         />
         <StatCard
           label="Ongoing Tours"
-          value={ongoingToursCount}
+          value={displayCount(ongoingToursCount)}
           icon={Compass}
           accent="sky"
           onClick={() => setVendorNav('ongoing-tours')}
         />
         <StatCard
           label="Completed Tours"
-          value={completedToursCount}
+          value={displayCount(completedToursCount)}
           icon={CheckCircle2}
           accent="emerald"
           onClick={() => setVendorNav('completed-tours')}
@@ -384,7 +287,9 @@ export function VendorDashboardPage() {
       {/* Circle Charts Row */}
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         <ChartCard title="Lead Status Distribution">
-          {leadCircleTotal === 0 ? (
+          {dashboardQuery.isPending ? (
+            <LoadingState title="Loading lead data" className="h-[220px]" />
+          ) : leadCircleTotal === 0 ? (
             <div className="flex h-[220px] flex-col items-center justify-center rounded-[4px] border border-dashed border-[#CBD5E1] bg-[#F8FAFC] text-center p-4">
               <p className="text-xs text-[#64748B]">No lead data in range</p>
               <Button
@@ -470,7 +375,9 @@ export function VendorDashboardPage() {
         </ChartCard>
 
         <ChartCard title="Tour Execution & Completion">
-          {tourCircleTotal === 0 ? (
+          {dashboardQuery.isPending ? (
+            <LoadingState title="Loading tour data" className="h-[220px]" />
+          ) : tourCircleTotal === 0 ? (
             <div className="flex h-[220px] flex-col items-center justify-center rounded-[4px] border border-dashed border-[#CBD5E1] bg-[#F8FAFC] text-center p-4">
               <p className="text-xs text-[#64748B]">No tour data in range</p>
               <Button
@@ -593,7 +500,7 @@ export function VendorDashboardPage() {
             data={displayedLeads.slice(0, 5)}
             rowKey={(r) => r.id}
             compact
-            emptyTitle="No matching leads"
+            emptyTitle={dashboardQuery.isPending ? 'Loading leads' : 'No matching leads'}
             emptyDescription="Try changing the lead tab or date filter."
             onResetFilters={() => {
               setLeadFilter('all')
@@ -620,7 +527,7 @@ export function VendorDashboardPage() {
             data={filteredCompletedTours.slice(0, 5)}
             rowKey={(r) => r.id}
             compact
-            emptyTitle="No completed tours"
+            emptyTitle={dashboardQuery.isPending ? 'Loading completed tours' : 'No completed tours'}
             emptyDescription="Try adjusting your date filter."
             onResetFilters={() => setPeriod(DEFAULT_PERIOD)}
             className="border-0 rounded-none shadow-none"

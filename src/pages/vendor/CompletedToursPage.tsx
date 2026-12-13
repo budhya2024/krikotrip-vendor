@@ -1,25 +1,26 @@
 import { useMemo, useState } from 'react'
 import { Download, Eye, Printer } from 'lucide-react'
-import { useApp } from '@/context/useApp'
-import { DESTINATIONS } from '@/data/mockData'
+import { useVendorBookings } from '@/api/bookings'
 import { downloadCsv, formatCurrency, formatDate } from '@/lib/utils'
 import { DataTable, type ColumnDef } from '@/components/shared/DataTable'
 import { DatePicker, type DateRangeValue } from '@/components/shared/DatePicker'
 import { DetailPanel } from '@/components/shared/DetailPanel'
 import { FilterDropdown } from '@/components/shared/FilterDropdown'
+import { ErrorState, LoadingState } from '@/components/shared/QueryState'
 import { SearchBar } from '@/components/shared/SearchBar'
 import { StatusBadge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import type { TourBooking } from '@/types'
 
-interface CompletedToursPageProps {
-  vendorId?: string
-}
-
 const PAGE_SIZE = 7
+const NO_BOOKINGS: TourBooking[] = []
 
-export function CompletedToursPage({ vendorId }: CompletedToursPageProps) {
-  const { bookings } = useApp()
+const completionDateOf = (booking: TourBooking): string | null =>
+  booking.completionDate ?? booking.tourEndDate
+
+export function CompletedToursPage() {
+  const bookingsQuery = useVendorBookings('completed')
+  const bookings = bookingsQuery.data ?? NO_BOOKINGS
 
   const [search, setSearch] = useState('')
   const [destFilter, setDestFilter] = useState('all')
@@ -32,26 +33,31 @@ export function CompletedToursPage({ vendorId }: CompletedToursPageProps) {
   const [viewingTour, setViewingTour] = useState<TourBooking | null>(null)
   const [exportNotice, setExportNotice] = useState<string | null>(null)
 
+  const destinations = useMemo(
+    () =>
+      Array.from(
+        new Set(bookings.flatMap((b) => (b.destination ? [b.destination] : []))),
+      ).sort((first, second) => first.localeCompare(second)),
+    [bookings],
+  )
+
   const completedTours = useMemo(() => {
     const q = search.trim().toLowerCase()
-    return bookings
-      .filter((b) => b.tourStatus === 'Completed')
-      .filter((b) => (!vendorId ? true : b.vendorId === vendorId))
-      .filter((b) => {
-        const matchesSearch =
-          !q ||
-          b.id.toLowerCase().includes(q) ||
-          b.customerName.toLowerCase().includes(q) ||
-          b.destination.toLowerCase().includes(q)
-        const matchesDest = destFilter === 'all' || b.destination === destFilter
+    return bookings.filter((b) => {
+      const matchesSearch =
+        !q ||
+        b.reference.toLowerCase().includes(q) ||
+        b.customerName.toLowerCase().includes(q) ||
+        (b.destination ?? '').toLowerCase().includes(q)
+      const matchesDest = destFilter === 'all' || b.destination === destFilter
 
-        const compDate = b.completionDate ?? b.tourEndDate
-        const matchesFrom = !dateRange.from || compDate >= dateRange.from
-        const matchesTo = !dateRange.to || compDate <= dateRange.to
+      const compDate = completionDateOf(b) ?? ''
+      const matchesFrom = !dateRange.from || compDate >= dateRange.from
+      const matchesTo = !dateRange.to || compDate <= dateRange.to
 
-        return matchesSearch && matchesDest && matchesFrom && matchesTo
-      })
-  }, [bookings, vendorId, search, destFilter, dateRange])
+      return matchesSearch && matchesDest && matchesFrom && matchesTo
+    })
+  }, [bookings, search, destFilter, dateRange])
 
   const paginated = useMemo(() => {
     const start = (page - 1) * PAGE_SIZE
@@ -73,14 +79,14 @@ export function CompletedToursPage({ vendorId }: CompletedToursPageProps) {
         'Payment Status',
       ],
       completedTours.map((b) => [
-        b.id,
+        b.reference,
         b.customerName,
         b.destination,
         b.tourStartDate,
         b.tourEndDate,
         b.totalTravellers,
         b.bookingAmount,
-        b.completionDate ?? b.tourEndDate,
+        completionDateOf(b),
         b.paymentStatus,
       ]),
     )
@@ -93,7 +99,7 @@ export function CompletedToursPage({ vendorId }: CompletedToursPageProps) {
       key: 'id',
       header: 'Booking ID',
       render: (row) => (
-        <span className="font-mono text-xs font-semibold text-[#0F172A]">{row.id}</span>
+        <span className="font-mono text-xs font-semibold text-[#0F172A]">{row.reference}</span>
       ),
     },
     {
@@ -106,7 +112,7 @@ export function CompletedToursPage({ vendorId }: CompletedToursPageProps) {
     {
       key: 'destination',
       header: 'Destination',
-      render: (row) => <span className="text-xs font-medium">{row.destination}</span>,
+      render: (row) => <span className="text-xs font-medium">{row.destination ?? '—'}</span>,
     },
     {
       key: 'startDate',
@@ -149,7 +155,7 @@ export function CompletedToursPage({ vendorId }: CompletedToursPageProps) {
       header: 'Completion Date',
       render: (row) => (
         <span className="text-xs text-[#475569] whitespace-nowrap tabular-nums">
-          {formatDate(row.completionDate ?? row.tourEndDate)}
+          {formatDate(completionDateOf(row))}
         </span>
       ),
     },
@@ -226,36 +232,42 @@ export function CompletedToursPage({ vendorId }: CompletedToursPageProps) {
             }}
             options={[
               { label: 'All Destinations', value: 'all' },
-              ...DESTINATIONS.map((d) => ({ label: d, value: d })),
+              ...destinations.map((d) => ({ label: d, value: d })),
             ]}
             className="sm:w-[210px]"
           />
         </div>
       </div>
 
-      <DataTable
-        columns={columns}
-        data={paginated}
-        rowKey={(r) => r.id}
-        onResetFilters={() => {
-          setSearch('')
-          setDestFilter('all')
-          setDateRange({ preset: 'all', from: '', to: '' })
-          setPage(1)
-        }}
-        pagination={{
-          currentPage: page,
-          totalItems: completedTours.length,
-          pageSize: PAGE_SIZE,
-          onPageChange: setPage,
-        }}
-      />
+      {bookingsQuery.isPending ? (
+        <LoadingState title="Loading completed tours" />
+      ) : bookingsQuery.isError ? (
+        <ErrorState error={bookingsQuery.error} onRetry={() => void bookingsQuery.refetch()} />
+      ) : (
+        <DataTable
+          columns={columns}
+          data={paginated}
+          rowKey={(r) => r.id}
+          onResetFilters={() => {
+            setSearch('')
+            setDestFilter('all')
+            setDateRange({ preset: 'all', from: '', to: '' })
+            setPage(1)
+          }}
+          pagination={{
+            currentPage: page,
+            totalItems: completedTours.length,
+            pageSize: PAGE_SIZE,
+            onPageChange: setPage,
+          }}
+        />
+      )}
 
       <DetailPanel
         open={Boolean(viewingTour)}
         onClose={() => setViewingTour(null)}
-        title={viewingTour ? `${viewingTour.id} — Completed Tour Summary` : ''}
-        subtitle={viewingTour?.packageName}
+        title={viewingTour ? `${viewingTour.reference} — Completed Tour Summary` : ''}
+        subtitle={viewingTour?.packageName ?? undefined}
         badge={
           viewingTour ? <StatusBadge status="Completed" showDot /> : undefined
         }
@@ -277,7 +289,7 @@ export function CompletedToursPage({ vendorId }: CompletedToursPageProps) {
               <div>
                 <span className="text-[#64748B] block">Destination</span>
                 <span className="font-semibold text-[#0F172A]">
-                  {viewingTour.destination}
+                  {viewingTour.destination ?? '—'}
                 </span>
               </div>
               <div>
@@ -290,7 +302,7 @@ export function CompletedToursPage({ vendorId }: CompletedToursPageProps) {
               <div>
                 <span className="text-[#64748B] block">Completion Date</span>
                 <span className="font-medium text-[#0F172A] tabular-nums">
-                  {formatDate(viewingTour.completionDate ?? viewingTour.tourEndDate)}
+                  {formatDate(completionDateOf(viewingTour))}
                 </span>
               </div>
               <div>

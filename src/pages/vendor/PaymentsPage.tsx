@@ -1,9 +1,10 @@
 import { useMemo, useState } from 'react'
 import { CheckCircle2, CreditCard, Download, Wallet } from 'lucide-react'
-import { useApp } from '@/context/useApp'
+import { useVendorPayouts } from '@/api/payouts'
 import { downloadCsv, formatCurrency, formatDate } from '@/lib/utils'
 import { DataTable, type ColumnDef } from '@/components/shared/DataTable'
 import { FilterDropdown } from '@/components/shared/FilterDropdown'
+import { ErrorState, LoadingState } from '@/components/shared/QueryState'
 import { SearchBar } from '@/components/shared/SearchBar'
 import { StatCard } from '@/components/shared/StatCard'
 import { StatusBadge } from '@/components/ui/badge'
@@ -11,36 +12,41 @@ import { Button } from '@/components/ui/button'
 import type { PaymentRecord } from '@/types'
 
 interface PaymentsPageProps {
-  vendorId?: string
   title?: string
 }
 
-export function PaymentsPage({
-  vendorId,
-  title = 'Payment History',
-}: PaymentsPageProps) {
-  const { payments } = useApp()
+const NO_PAYMENTS: PaymentRecord[] = []
+
+const sumKnownAmounts = (amounts: (number | null)[]): number | null =>
+  amounts.reduce<number | null>(
+    (sum, amount) => (amount === null ? sum : (sum ?? 0) + amount),
+    null,
+  )
+
+const includesQuery = (value: string | null, query: string): boolean =>
+  (value ?? '').toLowerCase().includes(query)
+
+export function PaymentsPage({ title = 'Payment History' }: PaymentsPageProps) {
+  const payoutsQuery = useVendorPayouts()
+  const payments = payoutsQuery.data ?? NO_PAYMENTS
   const [search, setSearch] = useState('')
   const [statusFilter, setStatusFilter] = useState('all')
 
   const scoped = useMemo(() => {
     const q = search.trim().toLowerCase()
-    return payments
-      .filter((p) => (!vendorId ? true : p.vendorId === vendorId))
-      .filter((p) => {
-        const matchesQ =
-          !q ||
-          p.id.toLowerCase().includes(q) ||
-          p.bookingId.toLowerCase().includes(q) ||
-          p.vendorName.toLowerCase().includes(q) ||
-          p.customerName.toLowerCase().includes(q)
-        const matchesStatus = statusFilter === 'all' || p.status === statusFilter
-        return matchesQ && matchesStatus
-      })
-  }, [payments, vendorId, search, statusFilter])
+    return payments.filter((p) => {
+      const matchesQ =
+        !q ||
+        includesQuery(p.payoutReference, q) ||
+        includesQuery(p.bookingReference, q) ||
+        includesQuery(p.customerName, q)
+      const matchesStatus = statusFilter === 'all' || p.status === statusFilter
+      return matchesQ && matchesStatus
+    })
+  }, [payments, search, statusFilter])
 
-  const totalGross = scoped.reduce((sum, p) => sum + p.grossAmount, 0)
-  const totalCommission = scoped.reduce((sum, p) => sum + p.commissionAmount, 0)
+  const totalGross = sumKnownAmounts(scoped.map((p) => p.grossAmount))
+  const totalCommission = sumKnownAmounts(scoped.map((p) => p.commissionAmount))
   const totalNet = scoped.reduce((sum, p) => sum + p.netPayout, 0)
 
   const columns: ColumnDef<PaymentRecord>[] = [
@@ -48,34 +54,23 @@ export function PaymentsPage({
       key: 'id',
       header: 'Payout ID',
       render: (row) => (
-        <span className="font-mono text-xs font-semibold text-[#0F172A]">{row.id}</span>
+        <span className="font-mono text-xs font-semibold text-[#0F172A]">
+          {row.payoutReference ?? '—'}
+        </span>
       ),
     },
     {
       key: 'bookingId',
       header: 'Booking ID',
       render: (row) => (
-        <span className="font-mono text-xs text-[#4338CA]">{row.bookingId}</span>
+        <span className="font-mono text-xs text-[#4338CA]">{row.bookingReference ?? '—'}</span>
       ),
     },
-    ...(!vendorId
-      ? [
-          {
-            key: 'vendor',
-            header: 'Vendor Partner',
-            render: (row: PaymentRecord) => (
-              <span className="text-xs font-medium text-[#0F172A]">
-                {row.vendorName}
-              </span>
-            ),
-          },
-        ]
-      : []),
     {
       key: 'customer',
       header: 'Customer / Destination',
       render: (row) => (
-        <span className="text-xs font-medium text-[#0F172A]">{row.customerName}</span>
+        <span className="text-xs font-medium text-[#0F172A]">{row.customerName ?? '—'}</span>
       ),
     },
     {
@@ -109,7 +104,9 @@ export function PaymentsPage({
     {
       key: 'method',
       header: 'Method',
-      render: (row) => <span className="text-xs text-[#475569]">{row.paymentMethod}</span>,
+      render: (row) => (
+        <span className="text-xs text-[#475569]">{row.paymentMethod ?? '—'}</span>
+      ),
     },
     {
       key: 'date',
@@ -139,11 +136,10 @@ export function PaymentsPage({
           onClick={() =>
             downloadCsv(
               'krikotrip-payments.csv',
-              ['Payout ID', 'Booking ID', 'Vendor', 'Customer', 'Gross', 'Fee', 'Net', 'Status'],
+              ['Payout ID', 'Booking ID', 'Customer', 'Gross', 'Fee', 'Net', 'Status'],
               scoped.map((p) => [
-                p.id,
-                p.bookingId,
-                p.vendorName,
+                p.payoutReference,
+                p.bookingReference,
                 p.customerName,
                 p.grossAmount,
                 p.commissionAmount,
@@ -199,15 +195,21 @@ export function PaymentsPage({
         />
       </div>
 
-      <DataTable
-        columns={columns}
-        data={scoped}
-        rowKey={(r) => r.id}
-        onResetFilters={() => {
-          setSearch('')
-          setStatusFilter('all')
-        }}
-      />
+      {payoutsQuery.isPending ? (
+        <LoadingState title="Loading payment history" />
+      ) : payoutsQuery.isError ? (
+        <ErrorState error={payoutsQuery.error} onRetry={() => void payoutsQuery.refetch()} />
+      ) : (
+        <DataTable
+          columns={columns}
+          data={scoped}
+          rowKey={(r) => r.id}
+          onResetFilters={() => {
+            setSearch('')
+            setStatusFilter('all')
+          }}
+        />
+      )}
     </div>
   )
 }

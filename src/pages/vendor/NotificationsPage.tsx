@@ -1,15 +1,26 @@
 import { Bell, CheckCheck } from 'lucide-react'
-import { useApp } from '@/context/useApp'
+import {
+  useMarkAllNotificationsRead,
+  useMarkNotificationRead,
+  useVendorNotifications,
+} from '@/api/notifications'
+import { useTimedNotice } from '@/hooks/useTimedNotice'
 import { cn } from '@/lib/utils'
+import { ActionNotice } from '@/components/shared/ActionNotice'
 import { EmptyState } from '@/components/shared/EmptyState'
+import { ErrorState, LoadingState } from '@/components/shared/QueryState'
 import { StatusBadge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 
 export function NotificationsPage() {
-  const { notifications, markNotificationRead, markAllNotificationsRead } = useApp()
+  const notificationsQuery = useVendorNotifications()
+  const markNotificationRead = useMarkNotificationRead()
+  const markAllNotificationsRead = useMarkAllNotificationsRead()
+  const { notice, showError } = useTimedNotice()
 
-  const scoped = notifications
+  const scoped = notificationsQuery.data?.items ?? []
+  const unreadCount = notificationsQuery.data?.unreadCount ?? 0
 
   return (
     <div className="space-y-4">
@@ -19,13 +30,26 @@ export function NotificationsPage() {
             Notifications
           </h1>
         </div>
-        <Button variant="secondary" onClick={markAllNotificationsRead}>
+        <Button
+          variant="secondary"
+          disabled={unreadCount === 0 || markAllNotificationsRead.isPending}
+          onClick={() => markAllNotificationsRead.mutate(undefined, { onError: showError })}
+        >
           <CheckCheck className="h-3.5 w-3.5" />
           Mark all as read
         </Button>
       </div>
 
-      {scoped.length === 0 ? (
+      {notice && <ActionNotice tone={notice.tone} message={notice.message} />}
+
+      {notificationsQuery.isPending ? (
+        <LoadingState title="Loading notifications" />
+      ) : notificationsQuery.isError ? (
+        <ErrorState
+          error={notificationsQuery.error}
+          onRetry={() => void notificationsQuery.refetch()}
+        />
+      ) : scoped.length === 0 ? (
         <EmptyState
           icon={Bell}
           title="No notifications"
@@ -61,7 +85,8 @@ export function NotificationsPage() {
                 <Button
                   variant="ghost"
                   size="sm"
-                  onClick={() => markNotificationRead(n.id)}
+                  disabled={markNotificationRead.isPending}
+                  onClick={() => markNotificationRead.mutate(n.id, { onError: showError })}
                   className="self-start sm:self-center"
                 >
                   Mark read

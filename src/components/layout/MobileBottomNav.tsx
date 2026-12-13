@@ -1,4 +1,5 @@
 import { Inbox, LayoutDashboard, LogOut, Menu, Settings } from 'lucide-react'
+import { useVendorLeadCount } from '@/api/leads'
 import { useApp } from '@/context/useApp'
 import { cn } from '@/lib/utils'
 import type { VendorNavKey } from '@/types'
@@ -8,11 +9,10 @@ interface MobileBottomNavProps {
 }
 
 export function MobileBottomNav({ onOpenMore }: MobileBottomNavProps) {
-  const { vendorNav, setVendorNav, leads, activeVendorId, requestLogout } = useApp()
+  const { vendorNav, setVendorNav, requestLogout } = useApp()
+  const newLeadCountQuery = useVendorLeadCount('new')
 
-  const newLeadsCount = leads.filter(
-    (l) => l.assignedVendorId === activeVendorId && l.status === 'Assigned',
-  ).length
+  const newLeadsCount = newLeadCountQuery.data ?? 0
 
   const isMoreActive =
     vendorNav === 'accepted-leads' ||

@@ -5,7 +5,8 @@ export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs))
 }
 
-export function formatCurrency(amount: number): string {
+export function formatCurrency(amount: number | null): string {
+  if (amount === null) return '—'
   return new Intl.NumberFormat('en-IN', {
     style: 'currency',
     currency: 'INR',
@@ -21,7 +22,7 @@ export function formatUSD(amount: number): string {
   }).format(amount)
 }
 
-export function formatDate(dateStr: string): string {
+export function formatDate(dateStr: string | null): string {
   if (!dateStr) return '—'
   const date = new Date(dateStr)
   if (Number.isNaN(date.getTime())) return dateStr
@@ -32,8 +33,12 @@ export function formatDate(dateStr: string): string {
   }).format(date)
 }
 
-export function downloadCsv(filename: string, headers: string[], rows: (string | number)[][]) {
-  const escape = (val: string | number) => {
+export function downloadCsv(
+  filename: string,
+  headers: string[],
+  rows: (string | number | null)[][],
+) {
+  const escape = (val: string | number | null) => {
     const str = String(val ?? '')
     if (str.includes(',') || str.includes('"') || str.includes('\n')) {
       return `"${str.replace(/"/g, '""')}"`

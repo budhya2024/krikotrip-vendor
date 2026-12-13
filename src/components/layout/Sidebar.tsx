@@ -14,6 +14,8 @@ import {
   X,
   XCircle,
 } from 'lucide-react'
+import { useVendorLeadCount } from '@/api/leads'
+import { useVendorNotifications } from '@/api/notifications'
 import { useApp } from '@/context/useApp'
 import { cn } from '@/lib/utils'
 import type { VendorNavKey } from '@/types'
@@ -38,19 +40,12 @@ export function Sidebar({
   mobileOpen,
   onCloseMobile,
 }: SidebarProps) {
-  const {
-    vendorNav,
-    setVendorNav,
-    leads,
-    notifications,
-    activeVendorId,
-    requestLogout,
-  } = useApp()
+  const { vendorNav, setVendorNav, requestLogout } = useApp()
+  const newLeadCountQuery = useVendorLeadCount('new')
+  const notificationsQuery = useVendorNotifications()
 
-  const vendorNewLeadsCount = leads.filter(
-    (l) => l.assignedVendorId === activeVendorId && l.status === 'Assigned',
-  ).length
-  const unreadVendorCount = notifications.filter((n) => !n.read).length
+  const vendorNewLeadsCount = newLeadCountQuery.data ?? 0
+  const unreadVendorCount = notificationsQuery.data?.unreadCount ?? 0
 
   const vendorItems: NavItem[] = [
     { key: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },

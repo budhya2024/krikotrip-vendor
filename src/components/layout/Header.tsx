@@ -1,5 +1,10 @@
 import { Bell, ChevronDown, Menu, Moon, Sun } from 'lucide-react'
-import { useApp } from '@/context/useApp'
+import { useVendorLead } from '@/api/leads'
+import {
+  useMarkNotificationRead,
+  useVendorNotifications,
+} from '@/api/notifications'
+import { useApp, useSession } from '@/context/useApp'
 import { Breadcrumbs, type BreadcrumbItem } from '@/components/shared/Breadcrumbs'
 import {
   DropdownMenu,
@@ -9,11 +14,13 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 import { cn } from '@/lib/utils'
-import type { VendorNavKey } from '@/types'
+import type { AppNotification, VendorNavKey } from '@/types'
 
 interface HeaderProps {
   onOpenMobileMenu: () => void
 }
+
+const NO_NOTIFICATIONS: AppNotification[] = []
 
 const VENDOR_TITLES: Record<VendorNavKey, string> = {
   dashboard: 'Dashboard',
@@ -35,16 +42,17 @@ export function Header({ onOpenMobileMenu }: HeaderProps) {
     toggleTheme,
     vendorNav,
     setVendorNav,
-    vendors,
-    activeVendorId,
     selectedLeadId,
-    notifications,
-    markNotificationRead,
     requestLogout,
   } = useApp()
+  const { member } = useSession()
+  const notificationsQuery = useVendorNotifications()
+  const markNotificationRead = useMarkNotificationRead()
+  const selectedLeadQuery = useVendorLead(vendorNav === 'lead-details' ? selectedLeadId : null)
 
-  const activeVendor = vendors.find((v) => v.id === activeVendorId) ?? vendors[0]
-  const unreadCount = notifications.filter((n) => !n.read).length
+  const notifications = notificationsQuery.data?.items ?? NO_NOTIFICATIONS
+  const unreadCount = notificationsQuery.data?.unreadCount ?? 0
+  const selectedLeadLabel = selectedLeadQuery.data?.reference ?? '—'
 
   const breadcrumbs: BreadcrumbItem[] = (() => {
     const items: BreadcrumbItem[] = [
@@ -52,7 +60,7 @@ export function Header({ onOpenMobileMenu }: HeaderProps) {
     ]
     if (vendorNav === 'lead-details') {
       items.push({ label: 'New Leads', onClick: () => setVendorNav('new-leads') })
-      items.push({ label: selectedLeadId })
+      items.push({ label: selectedLeadLabel })
     } else {
       items.push({ label: VENDOR_TITLES[vendorNav] })
     }
@@ -123,7 +131,9 @@ export function Header({ onOpenMobileMenu }: HeaderProps) {
               {notifications.slice(0, 4).map((n) => (
                 <DropdownMenuItem
                   key={n.id}
-                  onClick={() => markNotificationRead(n.id)}
+                  onClick={() => {
+                    if (!n.read) markNotificationRead.mutate(n.id)
+                  }}
                   className="flex flex-col items-start gap-0.5 py-2"
                 >
                   <div className="flex w-full items-center justify-between gap-2">
@@ -153,10 +163,10 @@ export function Header({ onOpenMobileMenu }: HeaderProps) {
               className="flex h-8 items-center gap-2 rounded-[4px] border border-[#E2E8F0] bg-white px-2 hover:bg-[#F8FAFC] cursor-pointer"
             >
               <div className="flex h-5 w-5 items-center justify-center rounded-[4px] bg-[#1E293B] text-[10px] font-semibold text-white">
-                {activeVendor.name.slice(0, 2).toUpperCase()}
+                {member.name.slice(0, 2).toUpperCase()}
               </div>
               <span className="hidden md:inline text-xs font-medium text-[#0F172A]">
-                {activeVendor.name}
+                {member.name}
               </span>
               <ChevronDown className="h-3.5 w-3.5 text-[#64748B]" />
             </button>
