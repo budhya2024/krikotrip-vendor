@@ -1,0 +1,149 @@
+import { useState, type FormEvent } from 'react'
+import { LogIn, UserCheck } from 'lucide-react'
+import { useAcceptInvitation, useVendorInvitation } from '@/api/invitations'
+import { AuthCard } from '@/components/auth/AuthCard'
+import { ActionNotice } from '@/components/shared/ActionNotice'
+import { Button } from '@/components/ui/button'
+import { Input, Label } from '@/components/ui/input'
+import { ApiError, toUserMessage } from '@/lib/api-error'
+import { formatMemberRole } from '@/lib/mappers'
+import type { VendorInvitation } from '@/types/api'
+
+const MIN_PASSWORD_LENGTH = 8
+const INVALID_INVITE_MESSAGE = 'This invite link is invalid or was already used.'
+const EXPIRED_INVITE_MESSAGE = 'This invite has expired. Ask your administrator for a new link.'
+
+const describeInviteError = (error: unknown): string => {
+  if (error instanceof ApiError) {
+    if (error.statusCode === 404) return INVALID_INVITE_MESSAGE
+    if (error.statusCode === 410) return EXPIRED_INVITE_MESSAGE
+    if (error.statusCode === 401) return 'Incorrect password for this account.'
+    if (error.statusCode === 429) return 'Too many attempts. Please try again later.'
+    if (error.statusCode === 409) return error.message
+  }
+  return toUserMessage(error)
+}
+
+interface InviteAcceptCardProps {
+  token: string
+  onAccepted: () => void
+  onDismiss: () => void
+}
+
+export function InviteAcceptCard({ token, onAccepted, onDismiss }: InviteAcceptCardProps) {
+  const invitationQuery = useVendorInvitation(token)
+
+  if (invitationQuery.isPending) {
+    return <AuthCard title="Accept Invitation" description="Checking your invite link..." />
+  }
+
+  if (invitationQuery.isError) {
+    return (
+      <AuthCard
+        title="Invite Unavailable"
+        description={describeInviteError(invitationQuery.error)}
+      >
+        <Button onClick={onDismiss} className="mt-5 w-full">
+          <LogIn className="h-3.5 w-3.5" />
+          Go to Sign In
+        </Button>
+      </AuthCard>
+    )
+  }
+
+  return (
+    <InviteAcceptForm
+      token={token}
+      invitation={invitationQuery.data}
+      onAccepted={onAccepted}
+    />
+  )
+}
+
+interface InviteAcceptFormProps {
+  token: string
+  invitation: VendorInvitation
+  onAccepted: () => void
+}
+
+function InviteAcceptForm({ token, invitation, onAccepted }: InviteAcceptFormProps) {
+  const acceptInvitation = useAcceptInvitation()
+  const [name, setName] = useState(invitation.memberName)
+  const [password, setPassword] = useState('')
+  const [confirmPassword, setConfirmPassword] = useState('')
+  const [validationError, setValidationError] = useState<string | null>(null)
+
+  const isNewAccount = !invitation.requiresPassword
+  const errorMessage =
+    validationError ?? (acceptInvitation.isError ? describeInviteError(acceptInvitation.error) : null)
+
+  const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault()
+    if (isNewAccount && password !== confirmPassword) {
+      setValidationError('Passwords do not match.')
+      return
+    }
+    setValidationError(null)
+    acceptInvitation.mutate(
+      isNewAccount ? { token, name: name.trim(), password } : { token, password },
+      { onSuccess: onAccepted },
+    )
+  }
+
+  return (
+    <AuthCard
+      title={`Join ${invitation.vendorName}`}
+      description={`You have been invited as ${formatMemberRole(invitation.role)} (${invitation.email}).`}
+    >
+      <form onSubmit={handleSubmit} className="mt-5 space-y-3 text-left">
+        {errorMessage && <ActionNotice tone="error" message={errorMessage} />}
+        {isNewAccount ? (
+          <div>
+            <Label htmlFor="invite-name">Full Name</Label>
+            <Input
+              id="invite-name"
+              autoComplete="name"
+              required
+              value={name}
+              onChange={(event) => setName(event.target.value)}
+            />
+          </div>
+        ) : (
+          <p className="text-xs text-[#64748B]">
+            This email already has a KrikoTrip account. Enter its password to accept the invite.
+          </p>
+        )}
+        <div>
+          <Label htmlFor="invite-password">Password</Label>
+          <Input
+            id="invite-password"
+            type="password"
+            autoComplete={isNewAccount ? 'new-password' : 'current-password'}
+            required
+            minLength={isNewAccount ? MIN_PASSWORD_LENGTH : undefined}
+            value={password}
+            onChange={(event) => setPassword(event.target.value)}
+          />
+        </div>
+        {isNewAccount && (
+          <div>
+            <Label htmlFor="invite-confirm-password">Confirm Password</Label>
+            <Input
+              id="invite-confirm-password"
+              type="password"
+              autoComplete="new-password"
+              required
+              minLength={MIN_PASSWORD_LENGTH}
+              value={confirmPassword}
+              onChange={(event) => setConfirmPassword(event.target.value)}
+            />
+          </div>
+        )}
+        <Button type="submit" className="w-full" disabled={acceptInvitation.isPending}>
+          <UserCheck className="h-3.5 w-3.5" />
+          Accept Invitation
+        </Button>
+      </form>
+    </AuthCard>
+  )
+}

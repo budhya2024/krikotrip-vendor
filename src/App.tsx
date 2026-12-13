@@ -1,4 +1,9 @@
-import { LogIn, LogOut } from 'lucide-react'
+import { useState } from 'react'
+import { LogOut } from 'lucide-react'
+import { AuthCard } from '@/components/auth/AuthCard'
+import { InviteAcceptCard } from '@/components/auth/InviteAcceptCard'
+import { clearInviteTokenFromUrl, readInviteToken } from '@/components/auth/invite-token'
+import { SignInCard } from '@/components/auth/SignInCard'
 import { AppShell } from '@/components/layout/AppShell'
 import { Button } from '@/components/ui/button'
 import {
@@ -24,33 +29,35 @@ import { VendorLeadsPage } from '@/pages/vendor/VendorLeadsPage'
 function VendorRouter() {
   const {
     vendorNav,
-    activeVendorId,
-    isSignedOut,
+    sessionState,
     logoutDialogOpen,
     setLogoutDialogOpen,
     confirmLogout,
-    signInDemo,
+    isLoggingOut,
   } = useApp()
+  const [inviteToken, setInviteToken] = useState(readInviteToken)
 
-  if (isSignedOut) {
+  const leaveInvite = () => {
+    clearInviteTokenFromUrl()
+    setInviteToken(null)
+  }
+
+  if (inviteToken) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-[#F8FAFC] p-4">
-        <div className="w-full max-w-sm rounded-[4px] border border-[#E2E8F0] bg-white p-6 text-center shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
-          <div className="mx-auto flex h-10 w-10 items-center justify-center rounded-[4px] bg-[#4338CA] text-white font-semibold text-sm">
-            KT
-          </div>
-          <h1 className="mt-4 text-base font-semibold text-[#0F172A]">
-            Signed Out
-          </h1>
-          <p className="mt-1 text-xs text-[#64748B]">
-            Your KrikoTrip Vendor Portal session has ended.
-          </p>
-          <Button onClick={signInDemo} className="mt-5 w-full">
-            <LogIn className="h-3.5 w-3.5" />
-            Sign Back In
-          </Button>
-        </div>
-      </div>
+      <InviteAcceptCard token={inviteToken} onAccepted={leaveInvite} onDismiss={leaveInvite} />
+    )
+  }
+
+  if (sessionState.status === 'loading') {
+    return <AuthCard title="KrikoTrip Vendor Portal" description="Restoring your session..." />
+  }
+
+  if (sessionState.status === 'signed-out') {
+    return (
+      <SignInCard
+        sessionEnded={sessionState.sessionEnded}
+        sessionMessage={sessionState.message}
+      />
     )
   }
 
@@ -69,7 +76,6 @@ function VendorRouter() {
           <TourManagementPage
             key="my-bookings"
             title="My Bookings"
-            vendorId={activeVendorId}
           />
         )
       case 'ongoing-tours':
@@ -77,14 +83,13 @@ function VendorRouter() {
           <TourManagementPage
             key="ongoing-tours"
             title="Ongoing Tours"
-            vendorId={activeVendorId}
-            initialTourStatus="Ongoing"
+            tourStatus="ongoing"
           />
         )
       case 'completed-tours':
-        return <CompletedToursPage vendorId={activeVendorId} />
+        return <CompletedToursPage />
       case 'payment-history':
-        return <PaymentsPage vendorId={activeVendorId} title="Payment History" />
+        return <PaymentsPage title="Payment History" />
       case 'notifications':
         return <NotificationsPage />
       case 'profile-settings':
@@ -119,7 +124,12 @@ function VendorRouter() {
             >
               Cancel
             </Button>
-            <Button type="button" variant="destructive" onClick={confirmLogout}>
+            <Button
+              type="button"
+              variant="destructive"
+              onClick={confirmLogout}
+              disabled={isLoggingOut}
+            >
               <LogOut className="h-3.5 w-3.5" />
               Logout
             </Button>
