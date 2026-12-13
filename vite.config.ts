@@ -8,6 +8,14 @@ export default defineConfig({
     apply: 'serve',
   },
   plugins: [react(), tailwindcss()],
+  server: {
+    port: 5175,
+    strictPort: true,
+  },
+  preview: {
+    port: 5175,
+    strictPort: true,
+  },
   resolve: {
     alias: {
       '@': path.resolve(import.meta.dirname, './src'),
