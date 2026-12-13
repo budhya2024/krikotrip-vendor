@@ -1,0 +1,80 @@
+export interface ApiErrorPayload {
+  code: string
+  message: string
+  details?: unknown
+  requestId?: string
+}
+
+export const NETWORK_ERROR_CODE = 'NETWORK_ERROR'
+export const CONNECTION_ERROR_MESSAGE = 'Unable to reach the server. Please try again.'
+
+export class ApiError extends Error {
+  readonly code: string
+  readonly details?: unknown
+  readonly requestId?: string
+  readonly statusCode: number
+
+  constructor(statusCode: number, payload: ApiErrorPayload) {
+    super(payload.message)
+    this.name = 'ApiError'
+    this.statusCode = statusCode
+    this.code = payload.code
+    this.details = payload.details
+    this.requestId = payload.requestId
+  }
+}
+
+export const isApiErrorStatus = (error: unknown, statusCode: number): boolean =>
+  error instanceof ApiError && error.statusCode === statusCode
+
+const humanizeField = (field: string): string =>
+  field.replace(/([a-z])([A-Z])/g, '$1 $2').replace(/^./, (first) => first.toUpperCase())
+
+const firstFieldError = (details: unknown): string | null => {
+  if (typeof details !== 'object' || details === null || !('fieldErrors' in details)) {
+    return null
+  }
+  const { fieldErrors } = details
+  if (typeof fieldErrors !== 'object' || fieldErrors === null) {
+    return null
+  }
+  for (const [field, messages] of Object.entries(fieldErrors)) {
+    if (Array.isArray(messages) && typeof messages[0] === 'string') {
+      return `${humanizeField(field)}: ${messages[0]}`
+    }
+  }
+  return null
+}
+
+export const toUserMessage = (error: unknown): string => {
+  if (error instanceof ApiError) {
+    const fieldMessage = firstFieldError(error.details)
+    if (fieldMessage && (error.code === 'BAD_REQUEST' || error.code === 'VALIDATION_FAILED')) {
+      return fieldMessage
+    }
+    switch (error.code) {
+      case NETWORK_ERROR_CODE:
+        return CONNECTION_ERROR_MESSAGE
+      case 'UNAUTHENTICATED':
+        return 'Your session has expired. Please sign in again.'
+      case 'FORBIDDEN':
+        return error.message || 'You do not have permission to perform this action.'
+      case 'NOT_FOUND':
+        return 'The requested record was not found.'
+      case 'CONFLICT':
+        return error.message || 'A conflicting change was detected. Please refresh and try again.'
+      case 'RATE_LIMITED':
+        return 'Too many requests. Please wait a moment and try again.'
+      case 'VALIDATION_FAILED':
+        return error.message || 'Please check your inputs and try again.'
+      case 'SERVICE_UNAVAILABLE':
+        return 'The service is temporarily unavailable. Please try again shortly.'
+      default:
+        return error.message || 'An unexpected error occurred.'
+    }
+  }
+  if (error instanceof Error) {
+    return error.message
+  }
+  return 'An unexpected error occurred.'
+}

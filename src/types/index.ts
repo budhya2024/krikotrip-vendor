@@ -1,3 +1,10 @@
+import type {
+  VendorLeadCounts,
+  VendorMemberRole,
+  VendorRecentLeads,
+  VendorTourCounts,
+} from '@/types/api'
+
 export type ThemeMode = 'light' | 'dark'
 
 export type VendorNavKey =
@@ -18,6 +25,7 @@ export type VendorAvailability = 'Available' | 'Near Capacity' | 'Unavailable'
 
 export interface Vendor {
   id: string
+  code: string
   name: string
   businessName: string
   email: string
@@ -26,15 +34,29 @@ export interface Vendor {
   destinations: string[]
   assignedLeads: number
   activeCapacity: number
-  maxCapacity: number
+  maxCapacity: number | null
   completedTours: number
   rating: number
   responseSla: string
   status: VendorStatus
   availability: VendorAvailability
   joinedDate: string
-  gstNumber: string
+  gstNumber: string | null
   commissionRate: number
+}
+
+export interface SessionMember {
+  id: string
+  name: string
+  email: string
+  role: VendorMemberRole
+}
+
+export interface VendorSession {
+  member: SessionMember
+  vendor: Vendor
+  canRespondToLeads: boolean
+  canManageProfile: boolean
 }
 
 export type LeadStatus =
@@ -54,42 +76,27 @@ export interface LeadNote {
 
 export interface Lead {
   id: string
+  reference: string
   customerName: string
-  customerEmail: string
-  phone: string
-  originCity: string
-  destination: string
-  travelDate: string
-  returnDate: string
+  customerEmail: string | null
+  phone: string | null
+  originCity: string | null
+  destination: string | null
+  travelDate: string | null
+  returnDate: string | null
   travellers: number
-  adults: number
-  children: number
-  budget: number
-  packageType: 'Luxury' | 'Premium' | 'Standard' | 'Honeymoon' | 'Group'
-  requirements: string
-  assignedVendorId: string | null
-  assignedVendorName: string | null
+  adults: number | null
+  children: number | null
+  budget: number | null
+  packageType: string | null
+  requirements: string | null
   assignedDate: string | null
   responseDeadline: string | null
   status: LeadStatus
-  rejectionReason?: string
+  rejectionReason: string | null
   createdDate: string
-  source: 'Website' | 'Partner Referral' | 'Meta Ads' | 'Organic Search'
+  source: string
   notes: LeadNote[]
-}
-
-export interface AssignmentHistoryItem {
-  id: string
-  leadId: string
-  customerName: string
-  destination: string
-  vendorId: string
-  vendorName: string
-  assignedBy: string
-  assignedDate: string
-  deadline: string
-  responseStatus: 'Pending Response' | 'Accepted' | 'Declined' | 'Reassigned'
-  responseTime?: string
 }
 
 export type PaymentStatus = 'Paid' | 'Partial' | 'Pending' | 'Refunded'
@@ -97,42 +104,42 @@ export type TourStatus = 'Confirmed' | 'Upcoming' | 'Ongoing' | 'Completed' | 'C
 
 export interface TourBooking {
   id: string
+  reference: string
   leadId: string
   customerName: string
-  customerEmail: string
+  customerEmail: string | null
   customerPhone: string
-  vendorId: string
-  vendorName: string
-  destination: string
-  packageName: string
-  tourStartDate: string
-  tourEndDate: string
+  destination: string | null
+  packageName: string | null
+  tourStartDate: string | null
+  tourEndDate: string | null
   totalTravellers: number
-  bookingAmount: number
+  bookingAmount: number | null
   paidAmount: number
   paymentStatus: PaymentStatus
   tourStatus: TourStatus
-  completionDate?: string
-  hotelCategory: string
-  transportMode: string
+  completionDate: string | null
+  hotelCategory: string | null
+  transportMode: string | null
   coordinatorName: string
   coordinatorPhone: string
   itinerarySummary: string[]
 }
 
+export type PayoutRecordStatus = 'Settled' | 'Processing' | 'Pending' | 'On Hold' | 'Cancelled'
+
 export interface PaymentRecord {
   id: string
-  bookingId: string
-  vendorId: string
-  vendorName: string
-  customerName: string
-  destination: string
-  grossAmount: number
-  commissionAmount: number
+  payoutReference: string | null
+  bookingReference: string | null
+  customerName: string | null
+  destination: string | null
+  grossAmount: number | null
+  commissionAmount: number | null
   netPayout: number
-  paymentMethod: 'Bank Transfer (NEFT)' | 'UPI Corporate' | 'Wire Transfer'
+  paymentMethod: string | null
   transactionDate: string
-  status: 'Settled' | 'Processing' | 'On Hold'
+  status: PayoutRecordStatus
 }
 
 export interface AppNotification {
@@ -142,4 +149,23 @@ export interface AppNotification {
   category: 'Lead' | 'Booking' | 'Payment' | 'Vendor' | 'System'
   timestamp: string
   read: boolean
+}
+
+export interface NotificationFeed {
+  items: AppNotification[]
+  unreadCount: number
+}
+
+export type NoticeTone = 'info' | 'success' | 'error'
+
+export interface Notice {
+  tone: NoticeTone
+  message: string
+}
+
+export interface DashboardSummary {
+  leads: VendorLeadCounts
+  tours: VendorTourCounts
+  recentLeads: VendorRecentLeads<Lead>
+  recentCompletedTours: TourBooking[]
 }
