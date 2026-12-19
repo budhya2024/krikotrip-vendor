@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react'
 import { CheckCircle2, CreditCard, Download, Wallet } from 'lucide-react'
 import { useVendorPayouts } from '@/api/payouts'
 import { downloadCsv, formatCurrency, formatDate } from '@/lib/utils'
+import { SettlementCard } from '@/components/payments/SettlementCard'
 import { DataTable, type ColumnDef } from '@/components/shared/DataTable'
 import { FilterDropdown } from '@/components/shared/FilterDropdown'
 import { ErrorState, LoadingState } from '@/components/shared/QueryState'
@@ -174,6 +175,8 @@ export function PaymentsPage({ title = 'Payment History' }: PaymentsPageProps) {
           accent="emerald"
         />
       </div>
+
+      <SettlementCard />
 
       <div className="flex flex-col gap-2.5 rounded-[4px] border border-[#E2E8F0] bg-white p-3 sm:flex-row sm:items-center sm:justify-between">
         <SearchBar

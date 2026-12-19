@@ -26,6 +26,7 @@ export const queryKeys = {
   payments: {
     all: ['vendor', 'payments'] as const,
     booking: (bookingId: string) => ['vendor', 'payments', 'booking', bookingId] as const,
+    settlement: ['vendor', 'payments', 'settlement'] as const,
   },
   notifications: {
     all: ['vendor', 'notifications'] as const,

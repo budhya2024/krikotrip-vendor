@@ -5,6 +5,7 @@ import type {
   RecordCollectionInput,
   UpdateCollectionInput,
   VendorBookingPayments,
+  VendorSettlement,
 } from '@/types/api'
 
 const bookingPaymentsPath = (bookingId: string) => `/vendor/bookings/${bookingId}/payments`
@@ -32,10 +33,21 @@ export function deleteCollection(paymentId: string): Promise<VendorBookingPaymen
   return apiDelete<VendorBookingPayments>(paymentPath(paymentId))
 }
 
+export function fetchVendorSettlement(): Promise<VendorSettlement> {
+  return apiGet<VendorSettlement>('/vendor/settlement')
+}
+
 export function useBookingPayments(bookingId: string) {
   return useQuery({
     queryKey: queryKeys.payments.booking(bookingId),
     queryFn: () => fetchBookingPayments(bookingId),
+  })
+}
+
+export function useVendorSettlement() {
+  return useQuery({
+    queryKey: queryKeys.payments.settlement,
+    queryFn: fetchVendorSettlement,
   })
 }
 

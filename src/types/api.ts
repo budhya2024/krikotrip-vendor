@@ -373,3 +373,53 @@ export interface UpdateCollectionInput {
   reference?: string | null
   note?: string | null
 }
+
+export type CashHandoverStatus = 'confirmed' | 'void'
+
+export interface CashHandover {
+  id: string
+  vendorId: string
+  enquiryId: string | null
+  amountPaise: number
+  method: PaymentMethod
+  handedOverAt: string
+  receivedByName: string
+  reference: string | null
+  note: string | null
+  status: CashHandoverStatus
+  statusReason: string | null
+  createdAt: string
+  editableUntil: string
+  canEdit: boolean
+}
+
+export interface VendorSettlementSummary {
+  completedSharePaise: number
+  upcomingSharePaise: number
+  payoutsPaidPaise: number
+  collectedPaise: number
+  refundedByVendorPaise: number
+  handedOverPaise: number
+  cashHeldPaise: number
+  owedToVendorPaise: number
+}
+
+export interface VendorSettlementBooking {
+  enquiryId: string
+  reference: string
+  customerName: string
+  status: string
+  travelDate: string | null
+  sharePaise: number
+  collectedPaise: number
+  handedOverPaise: number
+  cashKeptPaise: number
+  payoutsPaidPaise: number
+  suggestedPayoutPaise: number
+}
+
+export interface VendorSettlement {
+  summary: VendorSettlementSummary
+  bookings: VendorSettlementBooking[]
+  handovers: CashHandover[]
+}
