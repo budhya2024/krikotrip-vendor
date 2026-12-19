@@ -32,15 +32,9 @@ const describeNetBalance = (owedToVendorPaise: number) => {
   return { label: 'All settled', className: 'text-[#0F172A]' }
 }
 
-const bookingReferences = (settlement: VendorSettlement): Map<string, string> =>
-  new Map(settlement.bookings.map((booking) => [booking.enquiryId, booking.reference]))
-
 function SettlementDetails({ settlement }: { settlement: VendorSettlement }) {
   const { summary } = settlement
   const netBalance = describeNetBalance(summary.owedToVendorPaise)
-  const references = bookingReferences(settlement)
-  const referenceOf = (handover: CashHandover): string =>
-    (handover.enquiryId ? references.get(handover.enquiryId) : undefined) ?? '—'
 
   const columns: ColumnDef<CashHandover>[] = [
     {
@@ -84,7 +78,7 @@ function SettlementDetails({ settlement }: { settlement: VendorSettlement }) {
       header: 'Booking ID',
       render: (row) => (
         <span className="font-mono text-xs text-[#4338CA]">
-          {referenceOf(row)}
+          {row.enquiryReference ?? '—'}
         </span>
       ),
     },

@@ -380,6 +380,7 @@ export interface CashHandover {
   id: string
   vendorId: string
   enquiryId: string | null
+  enquiryReference: string | null
   amountPaise: number
   method: PaymentMethod
   handedOverAt: string
