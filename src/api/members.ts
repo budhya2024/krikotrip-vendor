@@ -56,11 +56,16 @@ export function useCreateVendorMember() {
 }
 
 export function useUpdateVendorMember() {
+  const queryClient = useQueryClient()
   const invalidateMembers = useInvalidateMembers()
   return useMutation({
     mutationFn: ({ memberId, ...input }: UpdateMemberVariables) =>
       updateVendorMember(memberId, input),
-    onSuccess: invalidateMembers,
+    onSuccess: () =>
+      Promise.all([
+        invalidateMembers(),
+        queryClient.invalidateQueries({ queryKey: queryKeys.session }),
+      ]),
   })
 }
 

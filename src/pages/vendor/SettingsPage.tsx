@@ -4,6 +4,7 @@ import { useUpdateVendorProfile } from '@/api/vendor'
 import { useSession } from '@/context/useApp'
 import { useTimedNotice } from '@/hooks/useTimedNotice'
 import { ActionNotice } from '@/components/shared/ActionNotice'
+import { TeamMembersCard } from '@/components/team/TeamMembersCard'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Input, Label } from '@/components/ui/input'
@@ -125,6 +126,8 @@ export function SettingsPage() {
           </Button>
         </div>
       </form>
+
+      {canManageProfile && <TeamMembersCard />}
     </div>
   )
 }

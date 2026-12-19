@@ -13,6 +13,7 @@ import type {
   VendorLeadStatus,
   VendorMe,
   VendorMemberRole,
+  VendorMemberStatus,
   VendorNotification,
   VendorNotificationCategory,
   VendorPayout,
@@ -114,6 +115,14 @@ const MEMBER_ROLE_LABELS: Record<VendorMemberRole, string> = {
   staff: 'Staff',
 }
 
+const MEMBER_STATUS_LABELS: Record<VendorMemberStatus, string> = {
+  invited: 'Invited',
+  active: 'Active',
+  disabled: 'Disabled',
+}
+
+export const MEMBER_ROLES: readonly VendorMemberRole[] = ['vendor_admin', 'vendor_manager', 'staff']
+
 const LEAD_RESPONDER_ROLES: readonly VendorMemberRole[] = ['vendor_admin', 'vendor_manager']
 
 const paiseToRupees = (paise: number | null): number | null =>
@@ -126,7 +135,7 @@ const formatPhone = (countryCode: string | null, phone: string | null): string |
 
 const toDateOnly = (iso: string): string => iso.slice(0, 10)
 
-const formatDateTime = (iso: string): string =>
+export const formatDateTime = (iso: string): string =>
   new Intl.DateTimeFormat('en-GB', {
     day: '2-digit',
     month: 'short',
@@ -310,3 +319,5 @@ export const mapDashboard = (dashboard: VendorDashboard): DashboardSummary => ({
 })
 
 export const formatMemberRole = (role: VendorMemberRole): string => MEMBER_ROLE_LABELS[role]
+
+export const formatMemberStatus = (status: VendorMemberStatus): string => MEMBER_STATUS_LABELS[status]
