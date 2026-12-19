@@ -85,11 +85,15 @@ export function TeamMembersCard() {
     updateMember.mutate(
       { memberId: member.id, status },
       {
-        onSuccess: () =>
-          showNotice(
-            'success',
-            `${member.name} ${status === 'active' ? 'can sign in again' : 'has been disabled'}.`,
-          ),
+        onSuccess: (updated) => {
+          if (status === 'disabled') {
+            showNotice('success', `${member.name} has been disabled.`)
+          } else if (updated.status === 'invited') {
+            showNotice('info', `${member.name} has not accepted yet. Use Resend Invite to send a new link.`)
+          } else {
+            showNotice('success', `${member.name} can sign in again.`)
+          }
+        },
         onError: showError,
       },
     )
