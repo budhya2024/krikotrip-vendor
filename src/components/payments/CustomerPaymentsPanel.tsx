@@ -99,7 +99,7 @@ export function CustomerPaymentsPanel({ bookingId }: CustomerPaymentsPanelProps)
   }
 
   const payments = paymentsQuery.data
-  const canRecord = canRespondToLeads && payments.collectionAllowed
+  const canRecord = canRespondToLeads && payments.collectionAllowed && (payments.balanceDuePaise === null || payments.balanceDuePaise > 0)
 
   return (
     <div className="space-y-2 text-xs">
