@@ -1,6 +1,11 @@
 import type { DashboardPeriodValue } from '@/lib/periodFilter'
+import { formatDate } from '@/lib/utils'
 import type {
   CustomerPaymentStatus,
+  PaymentEntryStatus,
+  PaymentMethod,
+  PaymentPartStatus,
+  VendorCollectionPart,
   VendorAccountStatus,
   VendorAvailabilityStatus,
   VendorBooking,
@@ -321,3 +326,55 @@ export const mapDashboard = (dashboard: VendorDashboard): DashboardSummary => ({
 export const formatMemberRole = (role: VendorMemberRole): string => MEMBER_ROLE_LABELS[role]
 
 export const formatMemberStatus = (status: VendorMemberStatus): string => MEMBER_STATUS_LABELS[status]
+
+const PAYMENT_METHOD_LABELS: Record<PaymentMethod, string> = {
+  cash: 'Cash',
+  upi: 'UPI',
+  bank_transfer: 'Bank Transfer',
+  card: 'Card',
+  cheque: 'Cheque',
+  other: 'Other',
+}
+
+export const PAYMENT_METHODS: readonly PaymentMethod[] = [
+  'cash',
+  'upi',
+  'bank_transfer',
+  'card',
+  'cheque',
+  'other',
+]
+
+const PAYMENT_ENTRY_STATUS_LABELS: Record<PaymentEntryStatus, string> = {
+  pending: 'Awaiting KrikoTrip confirmation',
+  confirmed: 'Confirmed',
+  rejected: 'Rejected',
+  void: 'Void',
+}
+
+const PAYMENT_PART_STATUS_LABELS: Record<PaymentPartStatus, string> = {
+  paid: 'Paid',
+  partly_paid: 'Partly Paid',
+  overdue: 'Overdue',
+  due: 'Due',
+  upcoming: 'Upcoming',
+}
+
+export const formatPaymentMethod = (method: PaymentMethod): string => PAYMENT_METHOD_LABELS[method]
+
+export const formatPaymentEntryStatus = (status: PaymentEntryStatus): string =>
+  PAYMENT_ENTRY_STATUS_LABELS[status]
+
+export const formatPaymentPartStatus = (status: PaymentPartStatus): string =>
+  PAYMENT_PART_STATUS_LABELS[status]
+
+export const formatPaymentPartDue = (part: Pick<VendorCollectionPart, 'dueOn' | 'dueDate'>): string => {
+  switch (part.dueOn) {
+    case 'trip_start':
+      return 'At trip start'
+    case 'trip_end':
+      return 'At trip end'
+    case 'date':
+      return formatDate(part.dueDate)
+  }
+}

@@ -5,6 +5,7 @@ import { useSession } from '@/context/useApp'
 import { useTimedNotice } from '@/hooks/useTimedNotice'
 import { isSettableTourStatus, toTourStatusUpdate } from '@/lib/mappers'
 import { formatCurrency, formatDate } from '@/lib/utils'
+import { CustomerPaymentsPanel } from '@/components/payments/CustomerPaymentsPanel'
 import { ActionNotice } from '@/components/shared/ActionNotice'
 import { DataTable, type ColumnDef } from '@/components/shared/DataTable'
 import { DetailPanel } from '@/components/shared/DetailPanel'
@@ -289,6 +290,8 @@ export function TourManagementPage({
                 </div>
               </div>
             </div>
+
+            <CustomerPaymentsPanel key={selectedBooking.id} bookingId={selectedBooking.id} />
 
             <div className="rounded-[4px] border border-[#E2E8F0] p-3">
               <p className="mb-1.5 text-[11px] font-semibold uppercase tracking-wider text-[#64748B]">

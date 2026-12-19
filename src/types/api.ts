@@ -306,3 +306,70 @@ export interface AcceptInvitationInput {
   name?: string
   password: string
 }
+
+export type PaymentMethod = 'cash' | 'upi' | 'bank_transfer' | 'card' | 'cheque' | 'other'
+export type PaymentEntryKind = 'payment' | 'refund'
+export type PaymentParty = 'agency' | 'vendor'
+export type PaymentEntryStatus = 'confirmed' | 'pending' | 'rejected' | 'void'
+export type PaymentRecorderRole = 'admin' | 'vendor_member'
+export type PaymentDueOn = 'date' | 'trip_start' | 'trip_end'
+export type PaymentPartStatus = 'paid' | 'partly_paid' | 'overdue' | 'due' | 'upcoming'
+
+export interface PaymentEntry {
+  id: string
+  enquiryId: string
+  receiptNumber: string
+  kind: PaymentEntryKind
+  amountPaise: number
+  method: PaymentMethod
+  receivedAt: string
+  party: PaymentParty
+  vendorId: string | null
+  vendorName: string | null
+  handledByName: string
+  reference: string | null
+  note: string | null
+  status: PaymentEntryStatus
+  statusReason: string | null
+  reviewedAt: string | null
+  recordedByName: string | null
+  recordedByRole: PaymentRecorderRole
+  createdAt: string
+  editableUntil: string
+  canEdit: boolean
+}
+
+export interface VendorCollectionPart {
+  id: string
+  label: string
+  amountPaise: number
+  paidPaise: number
+  dueOn: PaymentDueOn
+  dueDate: string | null
+  status: PaymentPartStatus
+}
+
+export interface VendorBookingPayments {
+  collectionAllowed: boolean
+  balanceDuePaise: number | null
+  toCollect: VendorCollectionPart[]
+  entries: PaymentEntry[]
+}
+
+export interface RecordCollectionInput {
+  amountPaise: number
+  method: PaymentMethod
+  receivedAt: string
+  handledByName?: string | null
+  reference?: string | null
+  note?: string | null
+}
+
+export interface UpdateCollectionInput {
+  amountPaise?: number
+  method?: PaymentMethod
+  receivedAt?: string
+  handledByName?: string
+  reference?: string | null
+  note?: string | null
+}

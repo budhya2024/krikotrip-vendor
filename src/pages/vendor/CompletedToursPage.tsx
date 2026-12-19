@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react'
 import { Download, Eye, Printer } from 'lucide-react'
 import { useVendorBookings } from '@/api/bookings'
 import { downloadCsv, formatCurrency, formatDate } from '@/lib/utils'
+import { CustomerPaymentsPanel } from '@/components/payments/CustomerPaymentsPanel'
 import { DataTable, type ColumnDef } from '@/components/shared/DataTable'
 import { DatePicker, type DateRangeValue } from '@/components/shared/DatePicker'
 import { DetailPanel } from '@/components/shared/DetailPanel'
@@ -318,6 +319,8 @@ export function CompletedToursPage() {
                 </div>
               </div>
             </div>
+
+            <CustomerPaymentsPanel key={viewingTour.id} bookingId={viewingTour.id} />
 
             <div className="space-y-2">
               <h4 className="font-semibold uppercase tracking-wider text-[#64748B]">
