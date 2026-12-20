@@ -51,6 +51,20 @@ export function InviteAcceptCard({ token, onAccepted, onDismiss }: InviteAcceptC
     )
   }
 
+  if (invitationQuery.data.accessBlockedReason) {
+    return (
+      <AuthCard
+        title={`Invite to ${invitationQuery.data.vendorName}`}
+        description="Your invite is valid, but you cannot join yet."
+      >
+        <ActionNotice tone="info" message={invitationQuery.data.accessBlockedReason} />
+        <p className="mt-3 text-xs text-[#64748B]">
+          Keep this link. Once KrikoTrip switches your access on, open it again to set your password.
+        </p>
+      </AuthCard>
+    )
+  }
+
   return (
     <InviteAcceptForm
       token={token}

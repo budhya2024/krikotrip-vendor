@@ -1,4 +1,4 @@
-import { AlertCircle, CheckCircle2 } from 'lucide-react'
+import { AlertCircle, CheckCircle2, Info } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import type { NoticeTone } from '@/types'
 
@@ -14,8 +14,14 @@ const TONE_CLASSES: Record<NoticeTone, string> = {
   error: 'border-[#FECACA] bg-[#FEF2F2] text-[#B91C1C]',
 }
 
+const TONE_ICONS: Record<NoticeTone, typeof Info> = {
+  info: Info,
+  success: CheckCircle2,
+  error: AlertCircle,
+}
+
 export function ActionNotice({ tone, message, className }: ActionNoticeProps) {
-  const Icon = tone === 'error' ? AlertCircle : CheckCircle2
+  const Icon = TONE_ICONS[tone]
   return (
     <div
       role={tone === 'error' ? 'alert' : 'status'}

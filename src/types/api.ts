@@ -279,6 +279,7 @@ export interface VendorMember {
 export interface VendorMemberInvite {
   member: VendorMember
   inviteUrl: string
+  emailSent: boolean
 }
 
 export interface CreateVendorMemberInput {
@@ -299,6 +300,7 @@ export interface VendorInvitation {
   role: VendorMemberRole
   expiresAt: string | null
   requiresPassword: boolean
+  accessBlockedReason: string | null
 }
 
 export interface AcceptInvitationInput {

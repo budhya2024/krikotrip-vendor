@@ -5,7 +5,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select'
-import { formatMemberRole, MEMBER_ROLES } from '@/lib/mappers'
+import { describeMemberRole, formatMemberRole, MEMBER_ROLES } from '@/lib/mappers'
 import type { VendorMemberRole } from '@/types/api'
 
 interface MemberRoleSelectProps {
@@ -22,17 +22,20 @@ export function MemberRoleSelect({ id, value, onChange, disabled }: MemberRoleSe
   }
 
   return (
-    <Select value={value} onValueChange={selectRole} disabled={disabled}>
-      <SelectTrigger id={id}>
-        <SelectValue />
-      </SelectTrigger>
-      <SelectContent>
-        {MEMBER_ROLES.map((role) => (
-          <SelectItem key={role} value={role}>
-            {formatMemberRole(role)}
-          </SelectItem>
-        ))}
-      </SelectContent>
-    </Select>
+    <>
+      <Select value={value} onValueChange={selectRole} disabled={disabled}>
+        <SelectTrigger id={id}>
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent>
+          {MEMBER_ROLES.map((role) => (
+            <SelectItem key={role} value={role}>
+              {formatMemberRole(role)}
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
+      <p className="mt-1 text-[11px] text-[#64748B]">{describeMemberRole(value)}</p>
+    </>
   )
 }

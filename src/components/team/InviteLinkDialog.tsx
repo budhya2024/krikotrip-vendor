@@ -40,8 +40,9 @@ export function InviteLinkDialog({ invite, onClose }: InviteLinkDialogProps) {
         <DialogHeader>
           <DialogTitle>Share Invite Link</DialogTitle>
           <DialogDescription>
-            Invite emails are not sent yet. Copy this link and share it with{' '}
-            {invite.member.name} directly.
+            {invite.emailSent
+              ? `We emailed this link to ${invite.member.email}. You can also copy it and send it on WhatsApp.`
+              : `Copy this link and send it to ${invite.member.name} by WhatsApp or email.`}
           </DialogDescription>
         </DialogHeader>
         <DialogBody className="space-y-3">

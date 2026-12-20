@@ -325,6 +325,14 @@ export const mapDashboard = (dashboard: VendorDashboard): DashboardSummary => ({
 
 export const formatMemberRole = (role: VendorMemberRole): string => MEMBER_ROLE_LABELS[role]
 
+const MEMBER_ROLE_DESCRIPTIONS: Record<VendorMemberRole, string> = {
+  vendor_admin: 'Can do everything, including the business profile and adding or removing team members.',
+  vendor_manager: 'Handles leads, bookings and customer payments. Cannot manage the team.',
+  staff: 'Can view leads and bookings only.',
+}
+
+export const describeMemberRole = (role: VendorMemberRole): string => MEMBER_ROLE_DESCRIPTIONS[role]
+
 export const formatMemberStatus = (status: VendorMemberStatus): string => MEMBER_STATUS_LABELS[status]
 
 const PAYMENT_METHOD_LABELS: Record<PaymentMethod, string> = {

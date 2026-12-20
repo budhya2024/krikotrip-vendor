@@ -89,7 +89,7 @@ export function TeamMembersCard() {
           if (status === 'disabled') {
             showNotice('success', `${member.name} has been disabled.`)
           } else if (updated.status === 'invited') {
-            showNotice('info', `${member.name} has not accepted yet. Use Resend Invite to send a new link.`)
+            showNotice('info', `${member.name} has not joined yet. Use Send Invite to give them a new link.`)
           } else {
             showNotice('success', `${member.name} can sign in again.`)
           }
@@ -126,7 +126,7 @@ export function TeamMembersCard() {
           {member.status === 'invited' && (
             <DropdownMenuItem onSelect={() => resendInvite(member)}>
               <Send className="h-3.5 w-3.5" />
-              Resend Invite
+              {member.invitePending ? 'Resend Invite' : 'Send Invite'}
             </DropdownMenuItem>
           )}
           <DropdownMenuItem onSelect={() => setDialog({ kind: 'role', member })}>
