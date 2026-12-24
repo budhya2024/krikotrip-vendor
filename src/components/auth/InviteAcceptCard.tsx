@@ -34,7 +34,7 @@ export function InviteAcceptCard({ token, onAccepted, onDismiss }: InviteAcceptC
   const invitationQuery = useVendorInvitation(token)
 
   if (invitationQuery.isPending) {
-    return <AuthCard title="Accept Invitation" description="Checking your invite link..." />
+    return <AuthCard title="Set your password" description="Checking your link..." />
   }
 
   if (invitationQuery.isError) {
@@ -106,14 +106,25 @@ function InviteAcceptForm({ token, invitation, onAccepted }: InviteAcceptFormPro
 
   return (
     <AuthCard
-      title={`Join ${invitation.vendorName}`}
-      description={`You have been invited as ${formatMemberRole(invitation.role)} (${invitation.email}).`}
+      title={isNewAccount ? 'Set your password' : `Join ${invitation.vendorName}`}
+      description={
+        isNewAccount
+          ? `Create a password for your ${invitation.vendorName} partner portal account.`
+          : 'This email already has a KrikoTrip account. Enter its password to join.'
+      }
     >
       <form onSubmit={handleSubmit} className="mt-5 space-y-3 text-left">
+        <div className="rounded-[4px] border border-[#E2E8F0] bg-[#F8FAFC] px-3 py-2.5 text-xs">
+          <span className="block text-[#64748B]">Your login email</span>
+          <span className="block font-semibold text-[#0F172A] break-all">{invitation.email}</span>
+          <span className="mt-1 block text-[#64748B]">
+            Role: {formatMemberRole(invitation.role)} at {invitation.vendorName}
+          </span>
+        </div>
         {errorMessage && <ActionNotice tone="error" message={errorMessage} />}
-        {isNewAccount ? (
+        {isNewAccount && (
           <div>
-            <Label htmlFor="invite-name">Full Name</Label>
+            <Label htmlFor="invite-name">Your Full Name</Label>
             <Input
               id="invite-name"
               autoComplete="name"
@@ -122,13 +133,9 @@ function InviteAcceptForm({ token, invitation, onAccepted }: InviteAcceptFormPro
               onChange={(event) => setName(event.target.value)}
             />
           </div>
-        ) : (
-          <p className="text-xs text-[#64748B]">
-            This email already has a KrikoTrip account. Enter its password to accept the invite.
-          </p>
         )}
         <div>
-          <Label htmlFor="invite-password">Password</Label>
+          <Label htmlFor="invite-password">{isNewAccount ? 'Create Password' : 'Your Current Password'}</Label>
           <Input
             id="invite-password"
             type="password"
@@ -138,10 +145,13 @@ function InviteAcceptForm({ token, invitation, onAccepted }: InviteAcceptFormPro
             value={password}
             onChange={(event) => setPassword(event.target.value)}
           />
+          {isNewAccount && (
+            <p className="mt-1 text-[11px] text-[#64748B]">At least {MIN_PASSWORD_LENGTH} characters.</p>
+          )}
         </div>
         {isNewAccount && (
           <div>
-            <Label htmlFor="invite-confirm-password">Confirm Password</Label>
+            <Label htmlFor="invite-confirm-password">Type the Password Again</Label>
             <Input
               id="invite-confirm-password"
               type="password"
@@ -155,8 +165,17 @@ function InviteAcceptForm({ token, invitation, onAccepted }: InviteAcceptFormPro
         )}
         <Button type="submit" className="w-full" disabled={acceptInvitation.isPending}>
           <UserCheck className="h-3.5 w-3.5" />
-          Accept Invitation
+          {acceptInvitation.isPending
+            ? 'Please wait...'
+            : isNewAccount
+              ? 'Set Password and Sign In'
+              : 'Sign In and Join'}
         </Button>
+        {isNewAccount && (
+          <p className="text-center text-[11px] text-[#64748B]">
+            Next time, sign in on this portal with your email and this password.
+          </p>
+        )}
       </form>
     </AuthCard>
   )
