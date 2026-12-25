@@ -5,6 +5,10 @@ export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs))
 }
 
+export function includesQuery(value: string | null, query: string): boolean {
+  return (value ?? '').toLowerCase().includes(query)
+}
+
 export function formatCurrency(amount: number | null): string {
   if (amount === null) return '—'
   return new Intl.NumberFormat('en-IN', {

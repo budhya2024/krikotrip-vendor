@@ -60,11 +60,14 @@ export interface VendorSession {
 }
 
 export type LeadStatus =
-  | 'Pending'
-  | 'Assigned'
+  | 'New'
   | 'Accepted'
-  | 'Rejected'
   | 'Converted'
+  | 'Declined'
+  | 'Taken'
+  | 'Closed'
+  | 'Cancelled'
+  | 'Reassigned'
 
 export interface LeadNote {
   id: string
@@ -77,7 +80,7 @@ export interface LeadNote {
 export interface Lead {
   id: string
   reference: string
-  customerName: string
+  customerName: string | null
   customerEmail: string | null
   phone: string | null
   originCity: string | null
@@ -95,7 +98,12 @@ export interface Lead {
   assignedDate: string | null
   responseDeadline: string | null
   status: LeadStatus
+  isOwner: boolean
   rejectionReason: string | null
+  cancelReason: string | null
+  canCancel: boolean
+  cancelUntil: string | null
+  cancelBlockedReason: string | null
   createdDate: string
   source: string
   notes: LeadNote[]

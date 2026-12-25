@@ -18,6 +18,7 @@ import { ActionNotice } from '@/components/shared/ActionNotice'
 import { ChartCard } from '@/components/shared/ChartCard'
 import { DashboardPeriodFilter } from '@/components/shared/DashboardPeriodFilter'
 import { DataTable, type ColumnDef } from '@/components/shared/DataTable'
+import { LeadCustomerName } from '@/components/shared/LeadCustomerName'
 import { LoadingState } from '@/components/shared/QueryState'
 import { StatCard } from '@/components/shared/StatCard'
 import { StatusBadge } from '@/components/ui/badge'
@@ -59,7 +60,7 @@ export function VendorDashboardPage() {
   const acceptedOnlyCount = leadCounts?.accepted ?? 0
   const convertedLeadsCount = leadCounts?.converted ?? 0
   const acceptedLeadsCount = acceptedOnlyCount + convertedLeadsCount
-  const rejectedLeadsCount = leadCounts?.rejected ?? 0
+  const closedLeadsCount = totalReceived - newLeadsCount - acceptedLeadsCount
   const ongoingToursCount = tourCounts?.ongoing ?? 0
   const completedToursCount = tourCounts?.completed ?? 0
   const confirmedToursCount = tourCounts?.upcoming ?? 0
@@ -78,8 +79,8 @@ export function VendorDashboardPage() {
         color: isDark ? '#10B981' : '#059669',
       },
       {
-        name: 'Rejected Leads',
-        value: rejectedLeadsCount,
+        name: 'Closed Leads',
+        value: closedLeadsCount,
         color: isDark ? '#F87171' : '#DC2626',
       },
       {
@@ -89,7 +90,7 @@ export function VendorDashboardPage() {
       },
     ]
     return items.filter((i) => i.value > 0)
-  }, [acceptedOnlyCount, convertedLeadsCount, rejectedLeadsCount, newLeadsCount, isDark])
+  }, [acceptedOnlyCount, convertedLeadsCount, closedLeadsCount, newLeadsCount, isDark])
 
   const leadCircleTotal = leadCircleData.reduce((sum, i) => sum + i.value, 0)
 
@@ -133,9 +134,7 @@ export function VendorDashboardPage() {
     {
       key: 'customer',
       header: 'Customer',
-      render: (row) => (
-        <span className="font-medium text-[#0F172A]">{row.customerName}</span>
-      ),
+      render: (row) => <LeadCustomerName name={row.customerName} />,
     },
     {
       key: 'destination',
@@ -225,7 +224,6 @@ export function VendorDashboardPage() {
 
   return (
     <div className="space-y-4">
-      {/* Simple Header + Filter Bar */}
       <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
         <h1 className="text-lg font-semibold tracking-tight text-[#0F172A]">
           Dashboard
@@ -238,7 +236,6 @@ export function VendorDashboardPage() {
         <ActionNotice tone="error" message={toUserMessage(dashboardQuery.error)} />
       )}
 
-      {/* 6 KPI Statistic Cards (Clean, No Extra Subtitles) */}
       <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 sm:gap-3.5 xl:grid-cols-6">
         <StatCard
           label="Total Leads"
@@ -262,8 +259,8 @@ export function VendorDashboardPage() {
           onClick={() => setVendorNav('accepted-leads')}
         />
         <StatCard
-          label="Rejected Leads"
-          value={displayCount(rejectedLeadsCount)}
+          label="Closed Leads"
+          value={displayCount(closedLeadsCount)}
           icon={XCircle}
           accent="rose"
           onClick={() => setVendorNav('rejected-leads')}
@@ -284,7 +281,6 @@ export function VendorDashboardPage() {
         />
       </div>
 
-      {/* Circle Charts Row */}
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         <ChartCard title="Lead Status Distribution">
           {dashboardQuery.isPending ? (
@@ -463,7 +459,6 @@ export function VendorDashboardPage() {
         </ChartCard>
       </div>
 
-      {/* Bottom Tables: Leads + Completed Tours */}
       <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
         <Card className="overflow-hidden">
           <CardHeader className="flex-col items-stretch gap-2 sm:flex-row sm:items-center">
@@ -474,7 +469,7 @@ export function VendorDashboardPage() {
                 [
                   { key: 'all', label: 'All' },
                   { key: 'accepted', label: 'Accepted' },
-                  { key: 'rejected', label: 'Rejected' },
+                  { key: 'rejected', label: 'Declined' },
                   { key: 'new', label: 'New' },
                 ] as const
               ).map((tab) => (

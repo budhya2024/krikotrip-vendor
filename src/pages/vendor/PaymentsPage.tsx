@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import { CheckCircle2, CreditCard, Download, Wallet } from 'lucide-react'
 import { useVendorPayouts } from '@/api/payouts'
-import { downloadCsv, formatCurrency, formatDate } from '@/lib/utils'
+import { downloadCsv, formatCurrency, formatDate, includesQuery } from '@/lib/utils'
 import { SettlementCard } from '@/components/payments/SettlementCard'
 import { DataTable, type ColumnDef } from '@/components/shared/DataTable'
 import { FilterDropdown } from '@/components/shared/FilterDropdown'
@@ -23,9 +23,6 @@ const sumKnownAmounts = (amounts: (number | null)[]): number | null =>
     (sum, amount) => (amount === null ? sum : (sum ?? 0) + amount),
     null,
   )
-
-const includesQuery = (value: string | null, query: string): boolean =>
-  (value ?? '').toLowerCase().includes(query)
 
 export function PaymentsPage({ title = 'Payment History' }: PaymentsPageProps) {
   const payoutsQuery = useVendorPayouts()

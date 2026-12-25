@@ -52,11 +52,17 @@ const HOUR_MS = 60 * MINUTE_MS
 const DAY_MS = 24 * HOUR_MS
 
 const LEAD_STATUS_LABELS: Record<VendorLeadStatus, LeadStatus> = {
-  new: 'Assigned',
+  new: 'New',
   accepted: 'Accepted',
-  rejected: 'Rejected',
   converted: 'Converted',
+  rejected: 'Declined',
+  taken: 'Taken',
+  closed: 'Closed',
+  cancelled: 'Cancelled',
+  reassigned: 'Reassigned',
 }
+
+const OWNED_LEAD_STATUSES: readonly VendorLeadStatus[] = ['accepted', 'converted']
 
 const LEAD_SOURCE_LABELS: Record<VendorLeadSource, string> = {
   website: 'Website',
@@ -234,7 +240,12 @@ const mapLead = (lead: VendorLead): Lead => ({
   assignedDate: lead.assignedAt,
   responseDeadline: lead.responseDeadline,
   status: LEAD_STATUS_LABELS[lead.status],
+  isOwner: OWNED_LEAD_STATUSES.includes(lead.status),
   rejectionReason: lead.rejectionReason,
+  cancelReason: lead.cancelReason,
+  canCancel: lead.canCancel,
+  cancelUntil: lead.cancelUntil,
+  cancelBlockedReason: lead.cancelBlockedReason,
   createdDate: lead.createdAt,
   source: LEAD_SOURCE_LABELS[lead.source],
   notes: [],

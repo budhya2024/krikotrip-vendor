@@ -51,7 +51,7 @@ export function Sidebar({
     { key: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
     { key: 'new-leads', label: 'New Leads', icon: Inbox, badge: vendorNewLeadsCount || undefined },
     { key: 'accepted-leads', label: 'Accepted Leads', icon: UserCheck },
-    { key: 'rejected-leads', label: 'Rejected Leads', icon: XCircle },
+    { key: 'rejected-leads', label: 'Closed Leads', icon: XCircle },
     { key: 'my-bookings', label: 'My Bookings', icon: Briefcase },
     { key: 'ongoing-tours', label: 'Ongoing Tours', icon: MapPin },
     { key: 'completed-tours', label: 'Completed Tours', icon: CheckCircle2 },
@@ -74,7 +74,6 @@ export function Sidebar({
 
     return (
       <div className="flex h-full flex-col bg-[#111827] text-[#CBD5E1]">
-        {/* Brand Header */}
         <div
           className={cn(
             'flex h-14 shrink-0 items-center border-b border-[#1F2937]',
@@ -115,7 +114,6 @@ export function Sidebar({
           )}
         </div>
 
-        {/* Navigation Links */}
         <nav className="dark-scroll flex-1 overflow-y-auto px-2.5 py-3 space-y-0.5">
           {vendorItems.map((item) => {
             const Icon = item.icon
@@ -164,7 +162,6 @@ export function Sidebar({
           })}
         </nav>
 
-        {/* Bottom Settings & Logout Section */}
         <div className="border-t border-[#1F2937] p-2.5 space-y-0.5">
           <button
             type="button"

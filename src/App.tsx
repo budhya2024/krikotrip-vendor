@@ -70,7 +70,7 @@ function VendorRouter() {
       case 'accepted-leads':
         return <VendorLeadsPage mode="accepted" />
       case 'rejected-leads':
-        return <VendorLeadsPage mode="rejected" />
+        return <VendorLeadsPage mode="closed" />
       case 'my-bookings':
         return (
           <TourManagementPage

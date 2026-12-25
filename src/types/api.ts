@@ -108,7 +108,15 @@ export interface VendorRecentLeads<TLead> {
   rejected: TLead[]
 }
 
-export type VendorLeadStatus = 'new' | 'accepted' | 'rejected' | 'converted'
+export type VendorLeadStatus =
+  | 'new'
+  | 'accepted'
+  | 'converted'
+  | 'rejected'
+  | 'taken'
+  | 'closed'
+  | 'cancelled'
+  | 'reassigned'
 export type VendorLeadSource = 'website' | 'callback' | 'phone' | 'other'
 
 export type VendorTripDuration = '3_4_days' | '5_6_days' | '7_8_days' | '8_10_days'
@@ -119,7 +127,7 @@ export interface VendorLead {
   id: string
   reference: string
   status: VendorLeadStatus
-  customerName: string
+  customerName: string | null
   customerEmail: string | null
   customerPhone: string | null
   phoneCountryCode: string | null
@@ -148,6 +156,10 @@ export interface VendorLead {
   responseDeadline: string | null
   respondedAt: string | null
   rejectionReason: string | null
+  cancelReason: string | null
+  canCancel: boolean
+  cancelUntil: string | null
+  cancelBlockedReason: string | null
   createdAt: string
 }
 
@@ -170,6 +182,10 @@ export type VendorLeadDecision = 'accepted' | 'declined'
 export interface RespondToLeadInput {
   decision: VendorLeadDecision
   note?: string
+}
+
+export interface CancelLeadInput {
+  reason: string
 }
 
 export interface ConvertLeadInput {

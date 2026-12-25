@@ -26,7 +26,7 @@ const VENDOR_TITLES: Record<VendorNavKey, string> = {
   dashboard: 'Dashboard',
   'new-leads': 'New Leads',
   'accepted-leads': 'Accepted Leads',
-  'rejected-leads': 'Rejected Leads',
+  'rejected-leads': 'Closed Leads',
   'my-bookings': 'My Bookings',
   'ongoing-tours': 'Ongoing Tours',
   'completed-tours': 'Completed Tours',

@@ -3,9 +3,11 @@ import { Briefcase, CheckCircle2, Eye, XCircle } from 'lucide-react'
 import { useConvertLead, useRespondToLead, useVendorLeads } from '@/api/leads'
 import { useApp, useSession } from '@/context/useApp'
 import { useTimedNotice } from '@/hooks/useTimedNotice'
-import { formatCurrency, formatDate } from '@/lib/utils'
+import { toUserMessage } from '@/lib/api-error'
+import { formatCurrency, formatDate, includesQuery } from '@/lib/utils'
 import { ActionNotice } from '@/components/shared/ActionNotice'
 import { DataTable, type ColumnDef } from '@/components/shared/DataTable'
+import { LeadCustomerName } from '@/components/shared/LeadCustomerName'
 import { ErrorState, LoadingState } from '@/components/shared/QueryState'
 import { SearchBar } from '@/components/shared/SearchBar'
 import { StatusBadge } from '@/components/ui/badge'
@@ -14,7 +16,7 @@ import type { Lead } from '@/types'
 import type { VendorLeadStatus } from '@/types/api'
 
 interface VendorLeadsPageProps {
-  mode: 'new' | 'accepted' | 'rejected'
+  mode: 'new' | 'accepted' | 'closed'
 }
 
 const MODE_META: Record<
@@ -31,10 +33,10 @@ const MODE_META: Record<
     subtitle: 'Leads accepted by your desk currently in quoting or converted to bookings.',
     statuses: ['accepted', 'converted'],
   },
-  rejected: {
-    title: 'Rejected Leads',
-    subtitle: 'Previously declined enquiries and logged rejection reasons.',
-    statuses: ['rejected'],
+  closed: {
+    title: 'Closed Leads',
+    subtitle: 'Leads you declined or cancelled, and leads that closed or went to another partner.',
+    statuses: ['rejected', 'taken', 'closed', 'cancelled', 'reassigned'],
   },
 }
 
@@ -59,9 +61,9 @@ export function VendorLeadsPage({ mode }: VendorLeadsPageProps) {
     return leads.filter(
       (l) =>
         !q ||
-        l.reference.toLowerCase().includes(q) ||
-        l.customerName.toLowerCase().includes(q) ||
-        (l.destination ?? '').toLowerCase().includes(q),
+        includesQuery(l.reference, q) ||
+        includesQuery(l.customerName, q) ||
+        includesQuery(l.destination, q),
     )
   }, [leads, search])
 
@@ -79,7 +81,7 @@ export function VendorLeadsPage({ mode }: VendorLeadsPageProps) {
     respondToLead.mutate(
       { leadId: lead.id, decision: 'declined', note: QUICK_REJECT_REASON },
       {
-        onSuccess: () => showNotice('info', `Lead ${lead.reference} marked as Rejected.`),
+        onSuccess: () => showNotice('info', `Lead ${lead.reference} marked as Declined.`),
         onError: showError,
       },
     )
@@ -112,9 +114,7 @@ export function VendorLeadsPage({ mode }: VendorLeadsPageProps) {
     {
       key: 'customer',
       header: 'Customer',
-      render: (row) => (
-        <span className="font-medium text-[#0F172A]">{row.customerName}</span>
-      ),
+      render: (row) => <LeadCustomerName name={row.customerName} />,
     },
     {
       key: 'destination',
@@ -168,7 +168,7 @@ export function VendorLeadsPage({ mode }: VendorLeadsPageProps) {
       align: 'right',
       render: (row) => (
         <div className="flex items-center justify-end gap-1">
-          {row.status === 'Assigned' && (
+          {row.status === 'New' && (
             <>
               <Button
                 size="sm"
@@ -233,11 +233,15 @@ export function VendorLeadsPage({ mode }: VendorLeadsPageProps) {
         </span>
       </div>
 
+      {leadsQuery.isError && leadsQuery.data && (
+        <ActionNotice tone="error" message={toUserMessage(leadsQuery.error)} />
+      )}
+
       {notice && <ActionNotice tone={notice.tone} message={notice.message} />}
 
       {leadsQuery.isPending ? (
         <LoadingState title="Loading leads" />
-      ) : leadsQuery.isError ? (
+      ) : leadsQuery.isError && !leadsQuery.data ? (
         <ErrorState error={leadsQuery.error} onRetry={() => void leadsQuery.refetch()} />
       ) : (
         <DataTable
