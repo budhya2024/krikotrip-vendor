@@ -85,8 +85,10 @@ export interface Lead {
   travelDate: string | null
   returnDate: string | null
   travellers: number
-  adults: number | null
-  children: number | null
+  travellerGroups: string | null
+  durationPreference: string | null
+  travelMode: string | null
+  itineraryStyle: string | null
   budget: number | null
   packageType: string | null
   requirements: string | null

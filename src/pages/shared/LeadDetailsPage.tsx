@@ -247,7 +247,7 @@ export function LeadDetailsPage() {
                     <Users className="h-3 w-3 text-[#64748B]" /> Travellers
                   </span>
                   <span className="mt-0.5 block text-xs font-medium text-[#0F172A] tabular-nums">
-                    {lead.travellers} ({lead.adults ?? '—'}A, {lead.children ?? '—'}C)
+                    {lead.travellerGroups ?? `${lead.travellers} Travellers`}
                   </span>
                 </div>
                 <div>
@@ -258,6 +258,19 @@ export function LeadDetailsPage() {
                     {formatCurrency(lead.budget)}
                   </span>
                 </div>
+              </div>
+
+              <div className="grid grid-cols-1 gap-3 rounded-[4px] border border-[#E2E8F0] p-3 sm:grid-cols-3">
+                {[
+                  { label: 'Duration', value: lead.durationPreference },
+                  { label: 'Travel Mode', value: lead.travelMode },
+                  { label: 'Itinerary Style', value: lead.itineraryStyle },
+                ].map((preference) => (
+                  <div key={preference.label}>
+                    <span className="block text-[11px] text-[#64748B]">{preference.label}</span>
+                    <span className="mt-0.5 block text-xs font-medium text-[#0F172A]">{preference.value ?? '—'}</span>
+                  </div>
+                ))}
               </div>
 
               <div>

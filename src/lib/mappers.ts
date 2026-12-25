@@ -26,6 +26,9 @@ import type {
   VendorProfile,
   VendorTourStatus,
   VendorTourStatusUpdate,
+  VendorTripDuration,
+  VendorTripItineraryStyle,
+  VendorTripTravelMode,
 } from '@/types/api'
 import type {
   AppNotification,
@@ -60,6 +63,39 @@ const LEAD_SOURCE_LABELS: Record<VendorLeadSource, string> = {
   callback: 'Callback Request',
   phone: 'Phone',
   other: 'Other',
+}
+
+const TRIP_DURATION_LABELS: Record<VendorTripDuration, string> = {
+  '3_4_days': '3-4 Days',
+  '5_6_days': '5-6 Days',
+  '7_8_days': '7-8 Days',
+  '8_10_days': '8-10 Days',
+}
+
+const TRAVEL_MODE_LABELS: Record<VendorTripTravelMode, string> = {
+  flights: 'Flights',
+  train: 'Train',
+}
+
+const ITINERARY_STYLE_LABELS: Record<VendorTripItineraryStyle, string> = {
+  relaxed: 'Relaxed',
+  easy: 'Easy',
+  balanced: 'Balanced',
+  packed: 'Packed',
+}
+
+const countOf = (count: number, singular: string, plural: string): string =>
+  `${count} ${count === 1 ? singular : plural}`
+
+const describeTravellerGroups = (lead: VendorLead): string | null => {
+  if (lead.adults === null || lead.children === null) return null
+  const groups = [
+    lead.adults > 0 ? countOf(lead.adults, 'Adult', 'Adults') : null,
+    lead.children > 0 ? countOf(lead.children, 'Child', 'Children') : null,
+    lead.infants ? countOf(lead.infants, 'Infant', 'Infants') : null,
+    lead.seniors ? countOf(lead.seniors, 'Senior', 'Seniors') : null,
+  ].filter((group): group is string => group !== null)
+  return groups.length > 0 ? groups.join(', ') : null
 }
 
 const NOTE_ROLE_LABELS: Record<VendorLeadNote['role'], LeadNote['role']> = {
@@ -188,8 +224,10 @@ const mapLead = (lead: VendorLead): Lead => ({
   travelDate: lead.travelDate,
   returnDate: lead.returnDate,
   travellers: lead.travellers,
-  adults: lead.adults,
-  children: lead.children,
+  travellerGroups: describeTravellerGroups(lead),
+  durationPreference: lead.durationPreference ? TRIP_DURATION_LABELS[lead.durationPreference] : null,
+  travelMode: lead.travelMode ? TRAVEL_MODE_LABELS[lead.travelMode] : null,
+  itineraryStyle: lead.itineraryStyle ? ITINERARY_STYLE_LABELS[lead.itineraryStyle] : null,
   budget: paiseToRupees(lead.budgetPaise),
   packageType: lead.packageCategory,
   requirements: lead.message,

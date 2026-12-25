@@ -111,6 +111,10 @@ export interface VendorRecentLeads<TLead> {
 export type VendorLeadStatus = 'new' | 'accepted' | 'rejected' | 'converted'
 export type VendorLeadSource = 'website' | 'callback' | 'phone' | 'other'
 
+export type VendorTripDuration = '3_4_days' | '5_6_days' | '7_8_days' | '8_10_days'
+export type VendorTripTravelMode = 'flights' | 'train'
+export type VendorTripItineraryStyle = 'relaxed' | 'easy' | 'balanced' | 'packed'
+
 export interface VendorLead {
   id: string
   reference: string
@@ -128,6 +132,11 @@ export interface VendorLead {
   travellers: number
   adults: number | null
   children: number | null
+  infants: number | null
+  seniors: number | null
+  durationPreference: VendorTripDuration | null
+  travelMode: VendorTripTravelMode | null
+  itineraryStyle: VendorTripItineraryStyle | null
   budgetPaise: number | null
   vendorPayoutPaise: number | null
   message: string | null
@@ -188,6 +197,8 @@ export interface VendorBooking {
   travellers: number
   adults: number | null
   children: number | null
+  infants: number | null
+  seniors: number | null
   bookingValuePaise: number | null
   payoutPaidPaise: number
   payoutStatus: VendorPayoutProgress
