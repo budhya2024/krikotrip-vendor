@@ -12,7 +12,7 @@ export const queryKeys = {
   },
   leads: {
     all: ['vendor', 'leads'] as const,
-    list: (statuses: readonly VendorLeadStatus[]) => ['vendor', 'leads', 'list', statuses] as const,
+    list: (status: VendorLeadStatus) => ['vendor', 'leads', 'list', status] as const,
     count: (status: VendorLeadStatus) => ['vendor', 'leads', 'count', status] as const,
     detail: (id: string) => ['vendor', 'leads', 'detail', id] as const,
   },

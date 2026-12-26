@@ -1,7 +1,15 @@
-import { skipToken, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import {
+  skipToken,
+  useMutation,
+  useQueries,
+  useQuery,
+  useQueryClient,
+  type UseQueryResult,
+} from '@tanstack/react-query'
 import { apiCommand, apiGet, apiGetAll, apiGetPage, apiPost } from '@/lib/http'
 import { mapLeadDetail, mapLeads } from '@/lib/mappers'
 import { queryKeys } from '@/lib/query-keys'
+import type { Lead } from '@/types'
 import type {
   CancelLeadInput,
   ConvertLeadInput,
@@ -14,19 +22,40 @@ import type {
 
 const LEADS_PATH = '/vendor/leads'
 const LEAD_REFRESH_MS = 10_000
+const POLLED_LEAD_STATUSES: ReadonlySet<VendorLeadStatus> = new Set(['new', 'accepted'])
+
+const leadListRefreshInterval = (status: VendorLeadStatus): number | false =>
+  POLLED_LEAD_STATUSES.has(status) ? LEAD_REFRESH_MS : false
 
 const assignmentTime = (lead: VendorLead): string => lead.assignedAt ?? lead.createdAt
 
 const byMostRecentAssignment = (first: VendorLead, second: VendorLead): number =>
   assignmentTime(second).localeCompare(assignmentTime(first))
 
-export async function fetchVendorLeads(
-  statuses: readonly VendorLeadStatus[],
-): Promise<VendorLead[]> {
-  const groups = await Promise.all(
-    statuses.map((status) => apiGetAll<VendorLead>(LEADS_PATH, { status })),
-  )
-  return groups.flat().sort(byMostRecentAssignment)
+export function fetchVendorLeads(status: VendorLeadStatus): Promise<VendorLead[]> {
+  return apiGetAll<VendorLead>(LEADS_PATH, { status })
+}
+
+interface VendorLeadsResult {
+  data: Lead[] | undefined
+  isPending: boolean
+  isError: boolean
+  error: Error | null
+  refetch: () => Promise<unknown>
+}
+
+const combineLeadLists = (results: UseQueryResult<VendorLead[]>[]): VendorLeadsResult => {
+  const lists = results.map((result) => result.data)
+  const isLoaded = lists.every((list) => list !== undefined)
+  return {
+    data: isLoaded
+      ? mapLeads(lists.flatMap((list) => list ?? []).sort(byMostRecentAssignment))
+      : undefined,
+    isPending: results.some((result) => result.isPending),
+    isError: results.some((result) => result.isError),
+    error: results.find((result) => result.error)?.error ?? null,
+    refetch: () => Promise.all(results.map((result) => result.refetch())),
+  }
 }
 
 export async function fetchVendorLeadCount(status: VendorLeadStatus): Promise<number> {
@@ -54,12 +83,14 @@ export function convertVendorLead(leadId: string, input: ConvertLeadInput): Prom
   return apiCommand('POST', `${LEADS_PATH}/${leadId}/convert`, input)
 }
 
-export function useVendorLeads(statuses: readonly VendorLeadStatus[]) {
-  return useQuery({
-    queryKey: queryKeys.leads.list(statuses),
-    queryFn: () => fetchVendorLeads(statuses),
-    select: mapLeads,
-    refetchInterval: LEAD_REFRESH_MS,
+export function useVendorLeads(statuses: readonly VendorLeadStatus[]): VendorLeadsResult {
+  return useQueries({
+    queries: statuses.map((status) => ({
+      queryKey: queryKeys.leads.list(status),
+      queryFn: () => fetchVendorLeads(status),
+      refetchInterval: leadListRefreshInterval(status),
+    })),
+    combine: combineLeadLists,
   })
 }
 
